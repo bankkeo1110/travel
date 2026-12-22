@@ -75,7 +75,7 @@ const WEATHER = {
 const Q = [{ px: .62, s: 0, cl: .22, st: 20, lod: .62, sh: 1024 }, { px: .85, s: 2, cl: .30, st: 30, lod: .82, sh: 2048 }, { px: 1, s: 4, cl: .42, st: 44, lod: 1, sh: 2048 }];
 const $ = s => document.querySelector(s), { clamp, damp } = THREE.MathUtils;
 const canvas = $('#view'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const st = { place: null, area: 'swiss', lift: 0, mode: 'menu', weather: 'sun', hour: 17.4, q: 1, auto: false, labels: true };
+const st = { place: null, area: 'swiss', lift: 0, mode: 'menu', weather: 'sun', hour: 17.4, q: 2, auto: false, labels: true };
 const s = { pos: new THREE.Vector3(), yaw: 0, pitch: 0, v: 0, look: 0, vel: new THREE.Vector3(), auto: false, calm };
 let R, world, scale = 1, w = { ...WEATHER.sun };
 
