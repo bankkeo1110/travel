@@ -1,0 +1,44 @@
+novaCarta DEMO - Switzerland / Bernese Oberland
+Flat-map extent (west, south, east, north): 7.69860,46.51926,8.28407,46.79928
+Terrain: Copernicus GLO-90, 80 km panorama ring; touching chunks remain whole.
+OSM vectors derive from the verified Switzerland map built on 2026-09-26.
+This is a dated demonstration dataset, not a live or latest extract.
+Source GeoPackage SHA-256: AE1FEF10ADD5213806752E244CFCE2BC1DAD8E345CDB7F7DDB304A27ADCE01EB
+Source OSM extract: https://download.geofabrik.de/europe/switzerland-latest.osm.pbf
+Source download/import date: 2026-09-26 (preserved historical snapshot).
+OpenStreetMap: © OpenStreetMap contributors
+Licence: Open Database Licence (ODbL) 1.0
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+The vector import inherits the source map's nonfatal OSM geometry diagnostics:
+54 failed relations, 17 invalid geometries skipped, 190 missing member ways,
+25 missing node references and 40 unclosed segments in the full Swiss import.
+Their locations/causes were not established; some source objects were not imported cleanly.
+
+produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved
+The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-90.
+AWS public mirror: 2021 release; digital surface model; EGM2008 heights.
+Forge stores whole-metre heights and averaged terrain pyramids.
+Source: https://registry.opendata.aws/copernicus-dem/
+Attribution: https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM
+Licence: https://documentation.dataspace.copernicus.eu/APIs/SentinelHub/Data/DEM.html#attribution-and-use
+
+Terrain input URLs:
+https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N45_00_E006_00_DEM/Copernicus_DSM_COG_30_N45_00_E006_00_DEM.tif
+https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N45_00_E007_00_DEM/Copernicus_DSM_COG_30_N45_00_E007_00_DEM.tif
+https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N45_00_E008_00_DEM/Copernicus_DSM_COG_30_N45_00_E008_00_DEM.tif
+https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N45_00_E009_00_DEM/Copernicus_DSM_COG_30_N45_00_E009_00_DEM.tif
+https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N46_00_E006_00_DEM/Copernicus_DSM_COG_30_N46_00_E006_00_DEM.tif
+https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N46_00_E007_00_DEM/Copernicus_DSM_COG_30_N46_00_E007_00_DEM.tif
+https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N46_00_E008_00_DEM/Copernicus_DSM_COG_30_N46_00_E008_00_DEM.tif
+https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N46_00_E009_00_DEM/Copernicus_DSM_COG_30_N46_00_E009_00_DEM.tif
+https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N47_00_E006_00_DEM/Copernicus_DSM_COG_30_N47_00_E006_00_DEM.tif
+https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N47_00_E007_00_DEM/Copernicus_DSM_COG_30_N47_00_E007_00_DEM.tif
+https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N47_00_E008_00_DEM/Copernicus_DSM_COG_30_N47_00_E008_00_DEM.tif
+https://copernicus-dem-90m.s3.amazonaws.com/Copernicus_DSM_COG_30_N47_00_E009_00_DEM/Copernicus_DSM_COG_30_N47_00_E009_00_DEM.tif
+
+The flat map is masked to the stated extent. Panoramas and elevation queries
+can use the surrounding terrain. Crossing OSM features remain whole.
+Keep this source notice beside the novaCarta pack and any redistributed copies.
+Derived for this page: heights resampled with synthetic relief below ~90 m, forest canopy removed, peak tops restored; masks, footprints and routes derived from the OSM vectors (ODbL 1.0).
+Textures: ambientCG Grass004, Ground037, Gravel023, Rock051, Snow006 (CC0). Needles: ez-tree, MIT, (c) Daniel Greenheck.
