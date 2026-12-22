@@ -89,7 +89,7 @@ async function boot() {
   const flora = new Flora(R, scene, shadow); bar(.7); await tick();
   const bike = new Bike(scene), plane = new Plane(scene, shadow);
   world = { scene, shadow, cam, sky, terrain, flora, bike, plane, rain: new Precip(scene), clouds: new Clouds(), post: new Post(), sunShadow: new SunShadow(), sound: new Sound(), ortho: new THREE.OrthographicCamera(-90, 90, 90, -90, 1, 700), frustum: new THREE.Frustum(), t: 0 };
-  bike.show(false); plane.show(false); ui(); furnish(); setPlace(place); quality(guess()); addEventListener('resize', resize); 
+  bike.show(false); plane.show(false); ui(); furnish(); setPlace(place); quality(2); addEventListener('resize', resize); 
   $('#load p').textContent = t('Đang chuẩn bị ánh sáng và chất liệu cho card đồ họa');
   const one = (src, target) => src.children.flatMap(m => m.isGroup ? m.children.filter((c, i, l) => l.findIndex(q => q.material === c.material) === i) : [m]).map(m => [m, cam, target]), o = world, tot = p => $('#bar').style.setProperty('--p', .7 + p * .28);
   await warm(R, [...one(scene, o.rt), ...one(shadow, o.smap), sky.table.job(sky.lut), ...o.sunShadow.p.map((p, i) => p.job(o.sunShadow.t[i])), o.clouds.pass.job(o.clouds.t), o.post.down.job(o.post.b[0]), o.post.blur.job(o.post.b[1]), o.post.out.job(null)], tot);
@@ -157,7 +157,6 @@ async function choose(id) {
 }
 const tick = () => new Promise(r => setTimeout(r));
 function fail(t) { $('#load').hidden = true; $('#err').textContent = t; $('#err').hidden = false; }
-function guess() { if (matchMedia('(pointer:coarse)').matches) return 0; const g = R.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'), n = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; return /RTX|RX [5-9]|Apple M|Arc/i.test(n) ? 2 : /SwiftShader|Microsoft Basic|HD Graphics/i.test(n) ? 0 : 1; }
 function quality(q) { st.q = q; scale = 1; const o = Q[q], W_ = world; W_.flora.quality(q); W_.clouds.u.uSteps.value = o.st; W_.smap?.dispose(); W_.smap = new THREE.WebGLRenderTarget(o.sh, o.sh, { depthTexture: new THREE.DepthTexture(o.sh, o.sh, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); U.uSMt.value = W_.smap.depthTexture; resize(); }
 function resize() {
   const o = Q[st.q], pr = Math.min(devicePixelRatio || 1, 1.5) * o.px * scale, a = innerWidth, b = innerHeight; R.setPixelRatio(1); R.setSize(Math.round(a * pr), Math.round(b * pr), false); const w_ = canvas.width, h = canvas.height; world.rt?.dispose();
