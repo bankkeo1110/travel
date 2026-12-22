@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { U, Pass, rt } from './world.js';
+import { U, W, Pass, rt } from './world.js';
 
 /* ---------- atmosphere: the same single-scattering model in GLSL (table) and JS (ambient light) ---------- */
 const BR = [5.8e-6, 13.5e-6, 33.1e-6], RE = 6371e3, RA = 6431e3;
@@ -49,14 +49,15 @@ export class Sky {
   }
   // hour (local summer time) -> sun, moon, ambient, exposure
   update(hour, w) {
-    const lat = 46.71 * Math.PI / 180, dec = 16 * Math.PI / 180, H = (hour - 13.5) * 15 * Math.PI / 180;
+    const la = W.meta.bio ? W.meta.lat : 46.71, lat = la * Math.PI / 180, dec = (la < 0 ? -16 : 16) * Math.PI / 180,      // always the local summer
+      H = (hour - 13.5) * 15 * Math.PI / 180;
     const alt = Math.asin(Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(H)), az = Math.atan2(-Math.cos(dec) * Math.sin(H), Math.sin(dec) * Math.cos(lat) - Math.cos(dec) * Math.sin(lat) * Math.cos(H));
     const s = new THREE.Vector3(Math.sin(az) * Math.cos(alt), Math.sin(alt), -Math.cos(az) * Math.cos(alt)), moon = new THREE.Vector3(.42, .55, .72).normalize();
     const night = THREE.MathUtils.smoothstep(-s.y, .06, .2); U.uNight.value = night; this.u.uSd.value.copy(s); this.u.uMd.value.copy(moon);
     const day = sunColour(s.y > -.035 ? new THREE.Vector3(s.x, Math.max(s.y, .004), s.z).normalize() : new THREE.Vector3(s.x, .004, s.z).normalize(), w.haze), k = THREE.MathUtils.smoothstep(s.y, -.035, .02), dim = 1 - w.over * .97;
     if (night > .5) { U.uSun.value.copy(moon); U.uSunC.value.set(.0042, .0052, .0075).multiplyScalar(dim * (night - .5) * 2 * 3); }
     else { U.uSun.value.copy(s).setY(Math.max(s.y, .012)).normalize(); U.uSunC.value.fromArray(day).multiplyScalar(SUN_E / Math.PI * k * dim); }
-    const key = [hour.toFixed(3), w.haze.toExponential(2), w.over.toFixed(2)].join();
+    const key = [hour.toFixed(3), w.haze.toExponential(2), w.over.toFixed(2), la].join();
     if (key === this.key) return; this.key = key;
     const f = (x, y, z) => { const d = new THREE.Vector3(x, y, z).normalize(), a = scatterJS(d, s, SUN_E, w.haze), b = night ? scatterJS(d, moon, .012, w.haze) : [0, 0, 0]; return a.map((v, i) => v + (b[i] + [.0006, .0009, .0018][i]) * night); };
     const top = f(0, 1, 0), hs = [[1, .12, 0], [-1, .12, 0], [0, .12, 1], [0, .12, -1]].map(a => f(...a)), hor = [0, 1, 2].map(i => hs.reduce((t, v) => t + v[i], 0) / 4);

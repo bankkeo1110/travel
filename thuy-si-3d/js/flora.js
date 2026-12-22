@@ -35,16 +35,16 @@ function leafSpray() {
   const t = new THREE.CanvasTexture(c); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; return t;
 }
 const PLACE = /* glsl */`
-float kindOf(vec3 h, float y){ return fract(h.x*7.31+h.y*3.7) < .82*smoothstep(1150.,700.,y) ? 2. : step(.6, h.y); }
+float kindOf(vec3 h, float y){ return fract(h.x*7.31+h.y*3.7) < max(.82*smoothstep(1150.,700.,alp(y)), uLeafy) ? 2. : step(.6, h.y); }
 bool place(vec2 cell, out vec3 P, out float S, out vec3 h){
   h = hash3(cell + 17.3); vec2 p = (cell + .1 + .8*h.xy)*6.5; P = vec3(p.x, 0., p.y);
   if (inside(uW1, p, 100.) < 1.) return false;
   bool nr = inside(uW0, p, 250.) > .5; vec4 m = nr ? textureLod(uMa,vec3((p-uW0.xy)/uW0.z,0.), 0.) : textureLod(uMa,vec3((p-uW1.xy)/uW1.z,1.), 0.);
   if (m.b > .2) return false; float f = smoothstep(.25, .7, m.r), k = hash(cell*1.7+3.1);
   float y = nr ? hCub(uH0, uW0, p) : hLin(uH1, uW1, p); P.y = y - dot(p,p)*6.7e-8 - .15;
-  float lone = .010*(1.-m.g)*smoothstep(1980.,1700.,y); if (h.z > max(f*.94*smoothstep(2060.,1880.,y), lone)) return false;
+  float lone = .010*(1.-m.g)*smoothstep(1980.,1700.,alp(y)); if (h.z >= max(f*.94*smoothstep(2060.,1880.,alp(y)), lone)) return false;
   if (nr) { vec2 u = (p-uW0.xy)/uW0.z; if (m.a*25.5 < 3.2 || textureLod(uP0,u,0.).r*12.75 < 1.9 || textureLod(uMb,vec3(u,0.),0.).r > .06) return false; }
-  S = mix(12., 27., k*k*.6+h.x*.4) * mix(1., .42, smoothstep(1500., 1980., y)); return true;
+  S = mix(12., 27., k*k*.6+h.x*.4) * mix(1., .42, smoothstep(1500., 1980., alp(y))); return true;
 }
 vec3 leafLight(vec3 alb, vec3 n, vec3 P, float ao, float sm){
   vec3 V = normalize(P-uCam); float nl = clamp(dot(n,uSun)*.72+.28,0.,1.), sh = shadeAt(P)*cloudShadow(P)*sm;
@@ -137,7 +137,7 @@ export class Flora {
     for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); const f = Math.max(Math.abs(v.x + .2 * v.y), Math.abs(v.y * 1.1), Math.abs(v.z - .3 * v.x)); v.multiplyScalar((.72 / f * .55 + .45) * (1 + .13 * n3(v.x, v.y, v.z))); P.setXYZ(i, v.x, v.y * .72, v.z); }
     g.deleteAttribute('normal'); g.deleteAttribute('uv'); const q = new Map(); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(a => a.toFixed(3)).join(), t = q.get(k) || new THREE.Vector3(); t.add(v.fromBufferAttribute(N, i)); q.set(k, t); } for (let i = 0; i < P.count; i++) { const t = q.get([P.getX(i), P.getY(i), P.getZ(i)].map(a => a.toFixed(3)).join()); v.copy(t).normalize(); N.setXYZ(i, v.x, v.y, v.z); }
     const u = this.bu = { uB: { value: new THREE.Vector2() } }, vs = /* glsl */`attribute vec2 aC; uniform vec2 uB; varying vec3 vW,vN,vO; varying float vS; void main(){ gl_Position = vec4(2.,2.,2.,1.); vec2 cell = uB+aC; vec3 h = hash3(cell+91.); vec2 p = (cell+h.xy)*7.; float d = distance(p,uCam.xz); if (d > 130. || inside(uW0,p,60.) < 1.) return;
-      vec2 t = (p-uW0.xy)/uW0.z; vec4 m = textureLod(uMa,vec3(t,0.),0.); if (m.b > .2 || m.a*25.5 < 4. || textureLod(uP0,t,0.).r*12.75 < 1.6+h.x || textureLod(uMb,vec3(t,0.),0.).r > .06) return; float k = texture(uNz,p/140.).g; if (h.z > (.02+.32*m.g+.22*smoothstep(.55,.8,k))*smoothstep(900.,1500.,hLin(uH0,uW0,p))) return;
+      vec2 t = (p-uW0.xy)/uW0.z; vec4 m = textureLod(uMa,vec3(t,0.),0.); if (m.b > .2 || m.a*25.5 < 4. || textureLod(uP0,t,0.).r*12.75 < 1.6+h.x || textureLod(uMb,vec3(t,0.),0.).r > .06) return; float k = texture(uNz,p/140.).g; if (h.z > (.02+.32*m.g+.22*smoothstep(.55,.8,k))*smoothstep(900.,1500.,alp(hLin(uH0,uW0,p)))) return;
       float r = hash(cell+4.), S = mix(.10,.95,r*r*r)*smoothstep(130.,95.,d), a = h.x*50., c = cos(a), s = sin(a); mat2 R = mat2(c,s,-s,c); vec3 q = position*vec3(1.+h.y*.6,.75+.5*h.x,1.)*S; q.xz = R*q.xz; vN = normal; vN.xz = R*vN.xz; vW = vec3(p.x, groundNear(p)+S*.16, p.y)+q; vO = q+h*9.; vS = S; gl_Position = project(vW); }`;
     const ge = inst(g, 38); this.bmesh = mesh(ge, material(vs, /* glsl */`uniform sampler2DArray uCol,uNor; varying vec3 vW,vN,vO; varying float vS; void main(){ vec3 n = normalize(vN), w = pow(abs(n),vec3(4.)); w /= w.x+w.y+w.z; vec3 p = vO/1.7;
       vec3 c = (texture(uCol,vec3(p.zy,3.)).rgb*w.x+texture(uCol,vec3(p.xz,3.)).rgb*w.y+texture(uCol,vec3(p.xy,3.)).rgb*w.z)*vec3(1.5,1.46,1.42), b = (texture(uNor,vec3(p.zy,2.)).rgb*w.x+texture(uNor,vec3(p.xz,2.)).rgb*w.y+texture(uNor,vec3(p.xy,2.)).rgb*w.z)*2.-1.; n = normalize(n+vec3(b.x,b.y*.3,b.y)*.8);

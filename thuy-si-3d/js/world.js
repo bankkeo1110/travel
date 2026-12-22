@@ -6,7 +6,7 @@ const v3 = (...a) => ({ value: new THREE.Vector3(...a) }), num = v => ({ value: 
 for (const k of ['uH0','uH1','uH2','uNz','uSky','uS0','uS1','uSMt','uMa','uMb','uP0','uM2','uN0','uN1','uN2','uCol','uNor','uN3']) U[k] = nul();
 Object.assign(U, { uPV: { value: new THREE.Matrix4() }, uSM: { value: new THREE.Matrix4() }, uCam: v3(), uSMc: v3(), uW0: v3(), uW1: v3(), uW2: v3(),
   uSun: v3(0, 1, 0), uSunC: v3(), uAmbT: v3(), uAmbH: v3(), uAmbG: v3(), uCl: { value: new THREE.Vector4(3000, 3900, .4, 1) },
-  uFc: num(2 / Math.log2(260001)), uT: num(0), uSnow: num(0), uWet: num(0), uHaze: num(4e-6), uFog: num(0), uNight: num(0), uOver: num(0), uWind: num(1), uSMon: num(0), uLake: num(558) });
+  uFc: num(2 / Math.log2(260001)), uT: num(0), uSnow: num(0), uWet: num(0), uHaze: num(4e-6), uFog: num(0), uNight: num(0), uOver: num(0), uWind: num(1), uSMon: num(0), uLake: num(558), uLeafy: num(0), uBio: v3(1, 0, 4300), uTint: v3(1, 1, 1) });
 
 export function material(vs, fs, o = {}) {
   const { uniforms = {}, light = true, surf = false, ...rest } = o;
@@ -77,9 +77,9 @@ export async function loadRegion(loc, progress) {
   const [meta, ...bufs] = await fetchAll([[`data/${loc}/meta.json`, 'json'], ...names.map(n => [n, 'arrayBuffer'])], progress);
   const px = []; for (const b of bufs) px.push(await png(b));
   for (const k of ['uH0', 'uH1', 'uH2', 'uN0', 'uN1', 'uN2', 'uMa', 'uMb', 'uP0', 'uM2']) U[k].value?.dispose();
-  W.meta = meta; W.lake = U.uLake.value = meta.lake ?? 558; W.decks = [];
+  W.meta = meta; W.lake = U.uLake.value = meta.lake ?? 558; W.decks = []; U.uBio.value.set(...meta.bio || [1, 0, 4300]); U.uTint.value.set(...meta.tint || [1, 1, 1]); U.uLeafy.value = meta.leafy || 0; const hs = meta.hs || 10;
   ['near', 'mid', 'far'].forEach((k, i) => {
-    const { data, w: n } = px[i], h = new Float32Array(n * n); W.n[i] = n; for (let j = 0; j < h.length; j++) h[j] = (data[j * 2] << 8 | data[j * 2 + 1]) / 10;
+    const { data, w: n } = px[i], h = new Float32Array(n * n); W.n[i] = n; for (let j = 0; j < h.length; j++) h[j] = (data[j * 2] << 8 | data[j * 2 + 1]) / hs;
     W.H[i] = h; W.win[i] = meta.win[k]; U['uW' + i].value.set(...meta.win[k]);
     U['uH' + i].value = dataTex(h, n, n, THREE.RedFormat, THREE.FloatType, { nearest: true }); U['uN' + i].value = normals(h, n, meta.win[k][2] / n);
   });
@@ -154,7 +154,7 @@ vec3 waterLook(vec3 P, vec3 V, float d, float shade){
   vec3 refl = sky(R); float t = 60.;
   for (int i = 0; i < 18; i++) {                       // mirror the mountains by walking the height map
     vec3 q = P + R * t; float h = hLin(uH1, uW1, q.xz);
-    if (q.y < h) { float lo = t/1.38, hi = t; for (int k = 0; k < 5; k++) { float md = (lo+hi)*.5; q = P+R*md; h = hLin(uH1, uW1, q.xz); if (q.y < h) hi = md; else lo = md; } vec4 m = textureLod(uMa,vec3((q.xz - uW1.xy) / uW1.z,1.), 2.); float sn = smoothstep(-90., 200., h - mix(2950., 420., uSnow));
+    if (q.y < h) { float lo = t/1.38, hi = t; for (int k = 0; k < 5; k++) { float md = (lo+hi)*.5; q = P+R*md; h = hLin(uH1, uW1, q.xz); if (q.y < h) hi = md; else lo = md; } vec4 m = textureLod(uMa,vec3((q.xz - uW1.xy) / uW1.z,1.), 2.); float sn = smoothstep(-90., 200., alp(h) - mix(2950., 420., uSnow));
       vec3 c = mix(mix(vec3(.10,.12,.035), vec3(.02,.035,.012), m.r), vec3(.2,.19,.17), m.g); c = mix(c, vec3(.75), sn * (1. - m.r*.5));
       vec2 sl = textureLod(uN1, (q.xz - uW1.xy) / uW1.z, 1.).rg; vec3 nn = normalize(vec3(sl.x, 1., sl.y));
       refl = aerial(c * (uSunC * max(dot(nn, uSun), 0.) * shadeAt(vec3(q.x,h,q.z)) + ambient(nn)), vec3(q.x, h, q.z)); break; }
@@ -171,8 +171,8 @@ void main(){
   Mask m = masks(p, e0, e1); vec3 n = normalize(vec3(sl.x, 1., sl.y)), n0 = n;
   vec4 a = texture(uNz, p/2300.), b = texture(uNz, p/310.), c = mix(texture(uNz, p/47.), texture(uNz, mat2(.83,.56,-.56,.83)*p/83.7), .5), f = texture(uNz, p/6.1);
   if (e1 < 1.) { float z = 1.-e1; float s = 1.-n.y;   // beyond the mapped area cover follows height and slope
-    m.forest = mix(m.forest, smoothstep(.35,.6, a.r*.6+b.g*.4+s*.8) * smoothstep(1850.,1650.,P.y) * smoothstep(.01,.05,s), z);
-    m.rock = mix(m.rock, max(smoothstep(.28,.42,s+(b.r-.5)*.2), smoothstep(2250.,2700.,P.y+(b.r-.5)*600.)), z); }
+    m.forest = mix(m.forest, smoothstep(.35,.6, a.r*.6+b.g*.4+s*.8) * smoothstep(1850.,1650.,alp(P.y)) * smoothstep(.01,.05,s), z);
+    m.rock = mix(m.rock, max(smoothstep(.28,.42,s+(b.r-.5)*.2), smoothstep(2250.,2700.,alp(P.y)+(b.r-.5)*600.)), z); }
   c = mix(vec4(.5), (c-.5)*1.45+.5, 1.-.75*smoothstep(3000.,14000.,d));
   float near = 1. - smoothstep(60., 260., d), mid_ = 1. - smoothstep(400., 2600., d);
 
@@ -199,8 +199,8 @@ void main(){
     vec3 r1 = tri(uCol, 3., P, 7.3, w), r2 = tri(uCol, 3., P, 61., w), r3 = tri(uCol, 3., P, 530., w), r = r1 * mix(vec3(1.), r2/vec3(.19,.18,.137), .75); r = mix(r2 * mix(vec3(1.), r3/vec3(.19,.18,.137), .8), r, mid_); r = mix(r, mix(vec3(.19,.18,.145), r3, .75), smoothstep(5000., 16000., d));
     float band = textureLod(uNz, vec2(P.y/140. + b.r*.22, a.g*2.), clamp(log2(d*.0022),0.,6.)).g; vec3 tint = mix(vec3(1.25,1.18,1.10), vec3(1.55,1.55,1.62), a.r);
     vec3 rc = r * tint * (.62 + .75*band);
-    float gr = smoothstep(.62,.86,n0.y + (c.g-.5)*.5) * smoothstep(2650.,2100.,P.y); rc = mix(rc, gt*1.05, gr*.8);
-    float hi_ = smoothstep(1900.,2800.,P.y+(b.r-.5)*500.); rc = mix(rc, vec3(dot(rc,vec3(.3,.6,.1)))*vec3(.80,.82,.86), hi_*.85);
+    float gr = smoothstep(.62,.86,n0.y + (c.g-.5)*.5) * smoothstep(2650.,2100.,alp(P.y)); rc = mix(rc, gt*1.05, gr*.8);
+    float hi_ = smoothstep(1900.,2800.,alp(P.y)+(b.r-.5)*500.); rc = mix(rc, vec3(dot(rc,vec3(.3,.6,.1)))*vec3(.80,.82,.86), hi_*.85);
     alb = mix(alb, rc, rk);
     vec3 rn = tri(uNor, 2., P, 7.3, w)*2.-1., rn2 = tri(uNor, 2., P, 61., w)*2.-1.;
     n = normalize(n + (vec3(rn.x, rn.y*.4, rn.y) * mix(.25,.75,mid_) + vec3(rn2.x, 0., rn2.y)*1.1) * rk * (1.-gr*.7)); dn *= 1.-rk;
@@ -219,7 +219,7 @@ void main(){
   alb *= 1. - uWet*.42*(1.-m.water); rough -= uWet*.6;
   // --- snow and ice
   float sn = snowAt(P, n0), ic = m.ice * smoothstep(.45,.62,n0.y+(c.g-.5)*.2);
-  sn = max(sn, ic) * (1. - can*far_*.42) * (1.-smoothstep(.0,.6,m.water)); sn = max(sn, smoothstep(3000.,3500.,P.y+(b.a-.5)*700.)*smoothstep(.40,.60,n0.y+(c.g-.5)*.35)); sn *= 1. - rk*smoothstep(.72,.42,n0.y)*.7;
+  sn = max(sn, ic) * (1. - can*far_*.42) * (1.-smoothstep(.0,.6,m.water)); sn = max(sn, smoothstep(3000.,3500.,alp(P.y)+(b.a-.5)*700.)*smoothstep(.40,.60,n0.y+(c.g-.5)*.35)); sn *= 1. - rk*smoothstep(.72,.42,n0.y)*.7;
   vec3 sc = vec3(.86,.88,.91) * mix(vec3(1.), texture(uCol,vec3(p/6.,4.)).rgb/.59, .5*near) * (.93+.14*c.g);
   sc = mix(sc, vec3(.50,.64,.72), ic*(1.-uSnow)*smoothstep(.52,.78,b.g)*.6);
   sc = mix(sc, sc*vec3(.80,.79,.78), max(tw,rw)*.8);
@@ -293,7 +293,7 @@ export class SunShadow {
   constructor() {
     const fs = k => /* glsl */`void main(){
       vec2 p = uW${k}.xy + vUv*uW${k}.z; float y = hLin(uH${k}, uW${k}, p) + ${k ? '30.' : '2.5'}, s = 1., t = ${k ? '90.' : '14.'};
-      for (int i = 0; i < ${k ? 60 : 72}; i++) { vec3 q = vec3(p.x, y, p.y) + uSun*t; if (q.y > 4300.) break;
+      for (int i = 0; i < ${k ? 60 : 72}; i++) { vec3 q = vec3(p.x, y, p.y) + uSun*t; if (q.y > uBio.z) break;
         float h = ${k ? 'inside(uW1,q.xz,1.) > 0. ? hLin(uH1,uW1,q.xz) : hLin(uH2,uW2,q.xz)' : 'inside(uW0,q.xz,1.) > 0. ? hLin(uH0,uW0,q.xz) : hLin(uH1,uW1,q.xz)'};
         s = min(s, .5 + (q.y - h) / (t*.018)); if (s <= 0.) break; t = t*1.06 + ${k ? '30.' : '7.'}; }
       gl_FragColor = vec4(smoothstep(0.,1.,s)); }`;

@@ -5,6 +5,8 @@ uniform mat4 uPV, uSM; uniform vec3 uCam, uSMc; uniform float uFc, uT;
 uniform highp sampler2D uH0, uH1, uH2; uniform sampler2D uNz;
 uniform vec3 uW0, uW1, uW2;                       // window: x0, z0, size
 uniform vec3 uSun, uSunC, uAmbT, uAmbH, uAmbG;    // light
+uniform vec3 uBio, uTint; uniform float uLeafy;                          // altitude to the Alpine scale: factor, offset; highest point
+float alp(float y){ return y*uBio.x + uBio.y; }   // 1850 is the tree line and 2950 the snow line everywhere
 uniform float uLake, uSnow, uWet, uHaze, uFog, uNight, uOver, uWind;
 uniform sampler2D uSky; uniform vec4 uCl;         // cloud base, top, coverage, density
 const float PI = 3.14159265;
@@ -101,11 +103,11 @@ Mask masks(vec2 p, float e0, float e1){
 vec3 grassTint(vec2 p, float h){                    // shared by terrain and grass blades so they blend
   float a = texture(uNz, p / 900.).r, b = texture(uNz, p / 97.).a, c = texture(uNz, p / 19.).g;
   vec3 low = mix(vec3(.066,.122,.020), vec3(.098,.152,.028), a), high = mix(vec3(.084,.122,.028), vec3(.136,.146,.046), b);
-  return mix(low, high, smoothstep(1150., 2050., h + (a - .5) * 500.)) * (.84 + .54 * c);
+  return mix(low, high, smoothstep(1150., 2050., alp(h) + (a - .5) * 500.)) * uTint * (.84 + .54 * c);
 }
 float snowAt(vec3 P, vec3 n){
   float a = texture(uNz, P.xz / 700.).r, b = texture(uNz, P.xz / 41.).g;
   float line = mix(2950., 420., uSnow) + (a - .5) * 700. + (1. - n.y) * 500.;
-  return smoothstep(-90., 200., P.y - line) * smoothstep(.42, .68, n.y + (b - .5) * .3);
+  return smoothstep(-90., 200., alp(P.y) - line) * smoothstep(.42, .68, n.y + (b - .5) * .3);
 }
 `;

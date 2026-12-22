@@ -32,7 +32,38 @@ const PLACES = [
   { id: 'wengen', set: 'lauterbrunnen', name: 'Wengen', sub: '1.274 m · hiên nắng trên thung lũng Lauterbrunnen', sea: [840, 1180], menu: [[46.6115, 7.9205, 1480], [46.5930, 7.9170, 1240]],
     walk: { to: 'Đi về phía Wengwald ngắm Jungfrau' }, ride: { to: 'Đổ dốc xuống Lauterbrunnen', auto: 'Tự lái xuống Lauterbrunnen' },
     fly: { to: 'Lauberhorn, Eiger và thác Staubbach', km: 17, start: [46.6200, 7.9080, 1750, 160], wp: [[46.6000, 7.9150, 1550], [46.5870, 7.9080, 1250], [46.5700, 7.9150, 1900], [46.5850, 7.9500, 2700], [46.5950, 7.9750, 2900], [46.6150, 7.9500, 2700], [46.6200, 7.9150, 1800]] } },
+  // wild places: heights are real, cover and routes are modelled (src/wild.py, src/build3.py); flight and opening view follow from the terrain
+  ...[['dolomites', 'europe', 'Dolomites', '1.850 m · đồng cỏ Alpe di Siusi dưới núi Sassolungo, Ý', 'Băng đồng cỏ tới chân Sassolungo', 'Vòng qua cao nguyên', 'Quanh Sassolungo và Sciliar'],
+    ['geiranger', 'europe', 'Geirangerfjord', '0 m · vịnh hẹp UNESCO của Na Uy', 'Leo lên vách nhìn xuống vịnh', 'Đổ dốc xuống vịnh', 'Dọc vịnh giữa hai vách đá'],
+    ['chamonix', 'europe', 'Chamonix', '4.806 m · thung lũng dưới Mont Blanc, Pháp', 'Planpraz lên phía Brévent', 'Dọc thung lũng Chamonix', 'Quanh Mont Blanc và Aiguille du Midi'],
+    ['matterhorn', 'europe', 'Matterhorn', '4.478 m · nhìn từ Gornergrat, Thụy Sĩ', 'Riffelsee lên Gornergrat', 'Đổ dốc từ Schwarzsee', 'Quanh Matterhorn và Monte Rosa'],
+    ['glencoe', 'europe', 'Glencoe', '1.150 m · thung lũng cao nguyên Scotland', 'Vào thung lũng dưới Bidean nam Bian', 'Dọc thung lũng Glencoe', 'Qua Three Sisters và Aonach Eagach'],
+    ['hallstatt', 'europe', 'Hallstättersee', '508 m · hồ Hallstatt dưới núi Dachstein, Áo', 'Xuyên rừng lên Krippenstein', 'Ven hồ Hallstatt', 'Từ mặt hồ lên Dachstein'],
+    ['mtkenya', 'africa', 'Mount Kenya', '5.199 m · ngọn núi cao thứ hai châu Phi', 'Dưới vách đá Batian', 'Đổ dốc thung lũng Mackinder', 'Quanh Batian và Lenana'],
+    ['meru', 'africa', 'Mount Meru', '4.562 m · miệng núi lửa hình móng ngựa, Tanzania', 'Theo sống núi lên Little Meru', 'Lên rừng trên sườn núi lửa', 'Quanh miệng núi lửa Meru'],
+    ['annapurna', 'asia', 'Annapurna', '8.091 m · lòng chảo Annapurna Sanctuary, Nepal', 'Tới trại nền Annapurna', 'Dọc thung lũng Modi Khola', 'Quanh Annapurna và Machapuchare'],
+    ['k2', 'asia', 'K2', '8.611 m · sông băng Godwin-Austen, Pakistan', 'Trên sông băng tới trại nền K2', 'Dọc sông băng Godwin-Austen', 'Quanh K2 và Broad Peak'],
+    ['huascaran', 'america', 'Huascarán', '6.768 m · hồ Llanganuco, Peru', 'Lên thung lũng dưới Huascarán', 'Ven hồ Llanganuco', 'Giữa Huascarán và Huandoy'],
+    ['haleakala', 'america', 'Haleakalā', '3.055 m · lòng chảo núi lửa đảo Maui, Hawaii', 'Xuống lòng chảo núi lửa', 'Đổ dốc từ đỉnh núi', 'Quanh lòng chảo Haleakalā'],
+    ['queenstown', 'oceania', 'Queenstown', '310 m · hồ Wakatipu và dãy Remarkables, New Zealand', 'Lên sườn núi Ben Lomond', 'Ven hồ Wakatipu', 'Qua hồ tới dãy Remarkables'],
+    ['lofoten', 'europe', 'Lofoten', '0 m · đảo núi giữa biển Bắc Cực, Na Uy', 'Lên sườn núi phía trên Reine', 'Ven biển về phía Å', 'Lượn trên các đảo núi'],
+    ['skye', 'europe', 'Isle of Skye', '992 m · dãy Cuillin đen của Scotland', 'Tới Fairy Pools và chân Cuillin', 'Dọc thung lũng Glen Brittle', 'Qua sống núi Cuillin ra biển'],
+    ['tatra', 'europe', 'Tatra', '1.395 m · hồ Morskie Oko, Ba Lan', 'Quanh hồ Morskie Oko', 'Dọc thung lũng tới hồ', 'Quanh Rysy và Gerlach'],
+    ['kazbegi', 'europe', 'Kazbegi', '2.170 m · nhà thờ Gergeti dưới núi Kazbek, Gruzia', 'Lên nhà thờ Gergeti', 'Đổ dốc xuống thung lũng', 'Vòng quanh Kazbek'],
+    ['kilimanjaro', 'africa', 'Kilimanjaro', '5.895 m · nóc nhà châu Phi, Tanzania', 'Qua hoang mạc núi cao về phía Mawenzi', 'Đổ dốc khỏi yên ngựa', 'Quanh miệng núi Kibo'],
+    ['drakensberg', 'africa', 'Drakensberg', '3.165 m · vách đá Amphitheatre, Nam Phi', 'Dọc mép vực Amphitheatre', 'Vào thung lũng Tugela', 'Dọc bức tường Amphitheatre'],
+    ['toubkal', 'africa', 'Toubkal', '4.167 m · dãy Atlas, Ma-rốc', 'Dọc thung lũng lên trại Toubkal', 'Đổ dốc xuống Imlil', 'Qua các đỉnh Atlas'],
+    ['fuji', 'asia', 'Fuji', '3.776 m · nhìn từ hồ Motosu, Nhật Bản', 'Ngắm Fuji trên hồ Motosu', 'Xuyên rừng ven hồ', 'Bay quanh các hồ dưới chân Fuji'],
+    ['everest', 'asia', 'Everest', '8.848 m · nhìn từ Kala Patthar, Nepal', 'Gorak Shep lên Kala Patthar', 'Dọc sông băng Khumbu', 'Quanh Everest, Lhotse, Nuptse'],
+    ['pangong', 'asia', 'Pangong', '4.225 m · hồ xanh trên cao nguyên Ladakh', 'Men theo hồ Pangong', 'Dọc bờ hồ', 'Lượn trên hồ và núi trọc'],
+    ['fitzroy', 'america', 'Fitz Roy', '3.405 m · tháp đá granite Patagonia, Argentina', 'Lên Laguna de los Tres', 'Qua thung lũng El Chaltén', 'Quanh Fitz Roy và Cerro Torre'],
+    ['paine', 'america', 'Torres del Paine', '2.884 m · núi Cuernos và hồ băng, Chile', 'Tới chân núi Cuernos', 'Ven hồ dưới dãy Paine', 'Quanh khối núi Paine'],
+    ['napali', 'america', 'Nā Pali', '1.200 m · vách núi xanh đảo Kauai, Hawaii', 'Dọc mép thung lũng Kalalau', 'Qua rừng Kōkeʻe tới Kalalau', 'Dọc bờ biển Nā Pali'],
+    ['milford', 'oceania', 'Milford Sound', '1.692 m · Mitre Peak và vịnh hẹp, New Zealand', 'Men theo bờ vịnh', 'Dọc thung lũng Cleddau', 'Dọc vịnh ra biển Tasman'],
+    ['aoraki', 'oceania', 'Aoraki / Mount Cook', '3.724 m · đỉnh cao nhất New Zealand', 'Thung lũng Hooker', 'Dọc thung lũng Tasman', 'Quanh Aoraki và sông băng Tasman'],
+  ].map(([id, area, name, sub, walk, ride, fly]) => ({ id, set: id, area, name, sub, walk: { to: walk }, ride: { to: ride, auto: 'Tự lái theo lộ trình' }, fly: { to: fly } })),
 ];
+const AREAS = { swiss: 'Thụy Sĩ', europe: 'Châu Âu', africa: 'Châu Phi', asia: 'Châu Á', america: 'Châu Mỹ', oceania: 'Châu Đại Dương' };
 const WEATHER = {
   sun:   { name: 'Nắng đẹp',   base: 3050, top: 4000, cov: .46, den: 1,   over: 0,   haze: 3.5e-6, fog: 0,      snow: 0, wet: 0, fall: 0, flake: 0, wind: 1 },
   cloud: { name: 'Có mây',     base: 2550, top: 3900, cov: .62, den: 1,   over: .25, haze: 9e-6,   fog: 0,      snow: 0, wet: 0, fall: 0, flake: 0, wind: 1.3 },
@@ -44,7 +75,7 @@ const WEATHER = {
 const Q = [{ px: .62, s: 0, cl: .22, st: 20, lod: .62, sh: 1024 }, { px: .85, s: 2, cl: .30, st: 30, lod: .82, sh: 2048 }, { px: 1, s: 4, cl: .42, st: 44, lod: 1, sh: 2048 }];
 const $ = s => document.querySelector(s), { clamp, damp } = THREE.MathUtils;
 const canvas = $('#view'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-const st = { place: null, mode: 'menu', weather: 'sun', hour: 17.4, q: 1, auto: false, labels: true };
+const st = { place: null, area: 'swiss', lift: 0, mode: 'menu', weather: 'sun', hour: 17.4, q: 1, auto: false, labels: true };
 const s = { pos: new THREE.Vector3(), yaw: 0, pitch: 0, v: 0, look: 0, vel: new THREE.Vector3(), auto: false, calm };
 let R, world, scale = 1, w = { ...WEATHER.sun };
 
@@ -82,12 +113,30 @@ const num = v => v.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-GB');
 function tagText() { for (const g of world.tags) { g.e.firstChild.textContent = t(g.n); g.e.lastChild.textContent = g.h ? `${num(g.h)} m` : ''; } }
 const nice = m => `${num(+(m / 1000).toFixed(1))} km`;
 function setPlace(p) {
-  const m = W.meta, xz = ([la, lo]) => [(lo - m.lon) * m.kx, -(la - m.lat) * m.kz], P3 = q => { const [x, z] = xz(q); return [x, q[2], z]; }, c = { ...p, routes: m.routes?.[p.id] || { walk: m.walk, bike: m.bike }, fly: { ...p.fly, start: [...P3(p.fly.start), p.fly.start[3]], wp: p.fly.wp.map(P3) } };
-  st.place = p; world.modes = { walk: new Walk(c), ride: new Ride(world.bike, c), fly: new Fly(world.plane, c) }; world.view = p.menu && p.menu.map(q => new THREE.Vector3(...P3(q)));
+  const m = W.meta, xz = ([la, lo]) => [(lo - m.lon) * m.kx, -(la - m.lat) * m.kz], P3 = q => { const [x, z] = xz(q); return [x, q[2], z]; }, c = { ...p, routes: m.routes?.[p.id] || { walk: m.walk, bike: m.bike }, fly: p.fly.wp ? { ...p.fly, start: [...P3(p.fly.start), p.fly.start[3]], wp: p.fly.wp.map(P3) } : tour() };
+  const h = Float32Array.from({ length: 4096 }, (_, i) => W.H[0][i * 256 + 7]).sort(), q = k => h[k * 4095 | 0]; st.sea = p.sea || [q(.02) + 60, Math.max(q(.02) + 300, q(.35))]; st.lift = p.area ? clamp(q(.5) + 2200 - 3050, -400, 4600) : 0;
+  st.place = p; world.modes = { walk: new Walk(c), ride: new Ride(world.bike, c), fly: new Fly(world.plane, c) }; world.view = p.menu ? p.menu.map(q => new THREE.Vector3(...P3(q))) : p.area && overlook(c.routes.walk); st.km = p.fly.km || Math.round(c.fly.km); st.area = p.area || 'swiss';
   placeText(); paintUi();
 }
+// a round trip over the terrain for places without a planned flight
+function tour() { // a loop that keeps to the low ground of each direction, then climbs over whatever its legs still cross
+  const at = (a, r) => [Math.sin(a) * r, -Math.cos(a) * r], top = (p, q) => { let m = 0; for (let k = 0; k <= 20; k++) m = Math.max(m, heightAt(p[0] + (q[0] - p[0]) * k / 20, p[1] + (q[1] - p[1]) * k / 20)); return m; };
+  const n = 10, g = [...Array(n).keys()].map(i => at(i * 2 * Math.PI / n, [3600, 4400, 5200, 6000, 6800].reduce((b, r) => { const h = heightAt(...at(i * 2 * Math.PI / n, r)); return h < b[0] ? [h, r] : b; }, [1e9, 5000])[1]));
+  const leg = g.map((p, i) => top(p, g[(i + 1) % n])), wp = g.map((p, i) => [p[0], Math.min(9500, Math.max(heightAt(...p) + 420, leg[i] + 160, leg.at(i - 1) + 160)), p[1]]), [x, y, z] = wp[n - 1];
+  return { wp, start: [x, y, z, Math.atan2(wp[0][0] - x, z - wp[0][2]) * 180 / Math.PI], km: wp.reduce((s, p, i) => s + Math.hypot(p[0] - wp.at(i - 1)[0], p[2] - wp.at(i - 1)[2]), 0) / 1000 };
+}
+// opening view: from the end of the walk to the highest named peak in front of it
+function overlook(r) { // look at the first named peak in plain sight, else down the longest open view
+  const v = W.meta.view; if (v) return [new THREE.Vector3(v[0], Math.max(heightAt(v[0], v[2]), W.lake) + v[1], v[2]), new THREE.Vector3(...v.slice(3))];
+  const [x, z] = r.at(-1), y = heightAt(x, z) + 60, sees = (a, b, h) => { const D = Math.hypot(a - x, b - z); for (let d = 60; d < D - 500; d += 60) if (heightAt(x + (a - x) * d / D, z + (b - z) * d / D) > y + (h - y) * d / D - 15) return false; return true; };
+  const run = (w, p) => { for (let d = 60; d < 7000; d += 60) if (heightAt(x + Math.sin(w) * d, z - Math.cos(w) * d) > y + p * d) return d; return 7000; };
+  const k = W.meta.peaks.find(q => q[1] && Math.hypot(q[2] - x, q[3] - z) > 1200 && sees(q[2], q[3], heightAt(q[2], q[3])));
+  if (k) return [new THREE.Vector3(x, y, z), new THREE.Vector3(k[2], heightAt(k[2], k[3]) - 200, k[3])];
+  let best = -1, yaw = 0; for (let w = 0; w < 6.28; w += .1) { let s = 0; for (const o of [-.45, -.2, 0, .2, .45]) s += Math.min(run(w + o, -.12), 4000) + run(w + o, .02) * .2; if (s > best) best = s, yaw = w; }
+  return [new THREE.Vector3(x, y, z), new THREE.Vector3(x + Math.sin(yaw) * 3000, y - 420, z - Math.cos(yaw) * 3000)];
+}
 function placeText() {
-  const p = st.place; $('#title').textContent = $('#where').textContent = t(p.name); $('#sub').textContent = t(p.sub); const T = { walk: [p.walk.to, nice(world.modes.walk.route.len)], ride: [p.ride.to, nice(world.modes.ride.route.len)], fly: [p.fly.to, `${p.fly.km} km`] };
+  const p = st.place; $('#title').textContent = $('#where').textContent = t(p.name); $('#sub').textContent = t(p.sub); const T = { walk: [p.walk.to, nice(world.modes.walk.route.len)], ride: [p.ride.to, nice(world.modes.ride.route.len)], fly: [p.fly.to, `${st.km} km`] };
   for (const k in T) { const b = $(`.board[data-mode-btn=${k}]`); b.querySelector('small').textContent = t(T[k][0]); b.querySelector('em').textContent = T[k][1]; } document.title = `${t(p.name)} 3D`;
 }
 function speak(l) { setLang(l); paintText(); placeText(); tagText(); paintUi(); }
@@ -118,7 +167,7 @@ function resize() {
 /* ---------- one frame ---------- */
 const X = new THREE.Vector3(), M4 = new THREE.Matrix4(), M5 = new THREE.Matrix4(), last = new THREE.Vector3();
 function frame(dt, snap) {
-  const o = world, T = st.weather === 'sea' ? { ...WEATHER.sea, base: st.place.sea[0], top: st.place.sea[1] } : WEATHER[st.weather]; o.t += dt; U.uT.value = o.t;
+  const o = world, B = WEATHER[st.weather], [b0, b1] = st.weather === 'sea' ? st.sea : [B.base + st.lift, B.top + st.lift], T = { ...B, base: b0, top: b1 }; o.t += dt; U.uT.value = o.t;
   for (const k in T) if (k !== 'name') { const r = snap ? 1e3 : k === 'snow' ? .28 : k === 'wet' ? .5 : .75; w[k] = damp(w[k], T[k], r, dt); if (Math.abs(w[k] - T[k]) < 1e-3 * (Math.abs(T[k]) || 1)) w[k] = T[k]; }
   if (T.fall || w.fall < .05) w.flake = T.flake;                       // no half-rain, half-snow
   U.uSnow.value = w.snow; U.uWet.value = w.wet; U.uHaze.value = w.haze; U.uFog.value = w.fog; U.uOver.value = w.over; U.uWind.value = w.wind; U.uCl.value.set(w.base, w.top, w.cov, w.den);
@@ -165,7 +214,7 @@ function mute() { const on = world.sound.toggle(); $('#mute').setAttribute('aria
 function setWeather(k, snap) { st.weather = k; if (snap) w = { ...WEATHER[k] }; paintUi(); link(); }
 function setHour(h) { st.hour = +h; $('#hour').value = h; $('#clock').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round(h % 1 * 60) % 60).padStart(2, '0')}`; $('#hour').setAttribute('aria-valuetext', $('#clock').textContent); }
 let ht; function hintShow() { const h = world.modes[st.mode].hint, e = $('#hint'); e.textContent = matchMedia('(pointer:coarse)').matches ? t(h.touch) : t(h.keys); e.classList.add('on'); clearTimeout(ht); ht = setTimeout(() => e.classList.remove('on'), 9000); }
-function paintUi() { document.querySelectorAll('[data-place]').forEach(b => b.setAttribute('aria-pressed', b.dataset.place === st.place?.id)); document.querySelectorAll('[data-mode-btn]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modeBtn === st.mode)); document.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === st.weather)); const a = $('#auto'); a.setAttribute('aria-pressed', st.auto); if (st.mode !== 'menu') a.querySelector('span').textContent = t(world.modes[st.mode].autoName); $('#cam').hidden = st.mode !== 'fly'; document.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === st.q)); $('#labels').setAttribute('aria-pressed', st.labels); document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang)); }
+function paintUi() { document.querySelectorAll('[data-place]').forEach(b => b.setAttribute('aria-pressed', b.dataset.place === st.place?.id)); document.querySelectorAll('.places [data-place]').forEach(b => { b.hidden = b.dataset.area !== st.area; }); document.querySelectorAll('[data-area]:not([data-place])').forEach(b => b.setAttribute('aria-pressed', b.dataset.area === st.area)); document.querySelectorAll('[data-mode-btn]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modeBtn === st.mode)); document.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === st.weather)); const a = $('#auto'); a.setAttribute('aria-pressed', st.auto); if (st.mode !== 'menu') a.querySelector('span').textContent = t(world.modes[st.mode].autoName); $('#cam').hidden = st.mode !== 'fly'; document.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === st.q)); $('#labels').setAttribute('aria-pressed', st.labels); document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang)); }
 const DIR = { vi: ['B', 'ĐB', 'Đ', 'ĐN', 'N', 'TN', 'T', 'TB'], en: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] };
 function readout() {
   if (st.mode !== 'menu') { const f = world.fwd, d = (Math.atan2(f.x, -f.z) * 180 / Math.PI + 360) % 360; $('#alt').textContent = num(Math.round(s.pos.y + (s.pos.x ** 2 + s.pos.z ** 2) * 6.7e-8)); $('#spd').textContent = Math.round(s.v * 3.6); $('#dir').textContent = `${DIR[lang][Math.round(d / 45) % 8]} ${Math.round(d) % 360}°`; }
@@ -174,10 +223,10 @@ function readout() {
     const v = new THREE.Vector4(p.x, p.y, p.z, 1).applyMatrix4(U.uPV.value), x = (v.x / v.w * .5 + .5) * innerWidth, y = (.5 - v.y / v.w * .5) * innerHeight; on &&= v.w > 0 && x > 30 && x < innerWidth - 30 && y > 90 && y < innerHeight - 150 && !used.some(u => Math.abs(u - x) < 74); if (on) used.push(x); g.e.classList.toggle('on', on); if (on) g.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; });
 }
 function ui() {
-  document.querySelectorAll('.places').forEach(e => { e.innerHTML = PLACES.map(p => `<button type="button" data-place="${p.id}">${p.name}</button>`).join(''); });
+  document.querySelectorAll('.places').forEach(e => { e.innerHTML = PLACES.map(p => `<button type="button" data-place="${p.id}" data-area="${p.area || 'swiss'}">${p.name}</button>`).join(''); }); $('#areas').innerHTML = Object.entries(AREAS).map(([k, v]) => `<button type="button" data-area="${k}">${v}</button>`).join('');
   const wh = Object.entries(WEATHER).map(([k, v]) => `<button type="button" data-w="${k}" title="${v.name}"><svg aria-hidden="true"><use href="#i-${k}"/></svg><span>${v.name}</span></button>`).join(''); document.querySelectorAll('.weather').forEach(e => { e.innerHTML = wh; });
   paintText();
-  document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) { if (!e.target.closest('#more')) $('#more').open = false; return; } if (b.dataset.place) choose(b.dataset.place); else if (busy) return; else if (b.dataset.modeBtn) play(b.dataset.modeBtn); else if (b.dataset.w) setWeather(b.dataset.w); else if (b.dataset.lang) speak(b.dataset.lang); else if (b.dataset.q) { quality(+b.dataset.q); paintUi(); } else ({ auto, hide, mute, menu, cam: () => { s.cockpit = !s.cockpit; }, labels: () => { st.labels = !st.labels; paintUi(); }, show: hide })[b.id]?.(); });
+  document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) { if (!e.target.closest('#more')) $('#more').open = false; return; } if (b.dataset.place) choose(b.dataset.place); else if (b.dataset.area) { st.area = b.dataset.area; paintUi(); } else if (busy) return; else if (b.dataset.modeBtn) play(b.dataset.modeBtn); else if (b.dataset.w) setWeather(b.dataset.w); else if (b.dataset.lang) speak(b.dataset.lang); else if (b.dataset.q) { quality(+b.dataset.q); paintUi(); } else ({ auto, hide, mute, menu, cam: () => { s.cockpit = !s.cockpit; }, labels: () => { st.labels = !st.labels; paintUi(); }, show: hide })[b.id]?.(); });
   $('#hour').addEventListener('input', e => setHour(e.target.value)); setHour(st.hour);
   const pad = $('#stick'), nub = pad.firstElementChild; const mv = e => { const r = pad.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const m = Math.hypot(x, y); stick.fast = m > 1.25; if (m > 1) { x /= m; y /= m; } stick.x = x; stick.y = -y; nub.style.transform = `translate(${x * 34}px,${y * 34}px)`; }, up = () => { stick.x = stick.y = 0; stick.fast = false; nub.style.transform = ''; };
   pad.addEventListener('pointerdown', e => { pad.setPointerCapture(e.pointerId); mv(e); }); pad.addEventListener('pointermove', e => { if (e.buttons) mv(e); }); pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); paintUi();
