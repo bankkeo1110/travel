@@ -58,6 +58,7 @@ for _,q,h,ar in cand[:R_['cap']]:
     if w<d: w,d,an=d,w,an+90
     k=max(.62,min(1,ar/max(w*d,1)))**.5;B+=[round(cx*10),round(cz*10),round(w*k*10),round(d*k*10),round(an)%180,0,4,round(min(h,150)*10)]
 print(nm,'footprints',len(BL),'drawn',len(B)//8,'height known',np.mean([c[2]>0 for c in cand]))
+green=ras(S0,{(26,1),(26,2),(26,3)},N);pav=np.maximum(pav,np.clip((bl(built,5)-.12)*4,0,.85)*(1-fo)*(1-farm)*(1-green)*(1-sand))      # town ground is concrete, not grass
 dry=1-np.clip(wt*2,0,1);fo*=dry*(1-np.clip(built*3,0,1));fld=np.zeros((N,N),np.uint8);fld[farm>.5]=60;fld[(sand>.4)&(wt<.5)]=14
 save('near_a',np.dstack([u8(fo),u8(ro*dry),u8(wt),u8(road)]));save('near_b',np.dstack([u8(bl(built,1)),np.full((N,N),255,np.uint8),fld,u8(pav*dry)]))
 w1=ras(S1,WATER,N);f1=np.maximum(ras(S1,{(5,1)},N),.55*ras(S1,{(5,2)},N));r1=ras(S1,{(18,1),(18,2)},N);s1=.42*ras(S1,{(20,1)},N);fa=ras(S1,{(21,1),(21,3)},N);dry=1-np.clip(w1*2,0,1)
