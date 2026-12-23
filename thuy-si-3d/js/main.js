@@ -5,6 +5,7 @@ import { Flora } from './flora.js';
 import { buildings, bridges, landmarks, falls, Train, Cableway, Bike, Plane, Precip } from './things.js';
 import { Walk, Ride, Fly } from './modes.js';
 import { Sound } from './sound.js';
+import { Photo, credit } from './photo.js';
 import { t, lang, setLang, paintText } from './i18n.js';
 
 // To add a place: bake its region into data/<set>/ (src/build2.py) and add an entry. Points are [lat, lon, metres above sea].
@@ -87,8 +88,8 @@ async function boot() {
   const scene = new THREE.Scene(), shadow = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .1, 1e5), sky = new Sky(R), terrain = new Terrain(); scene.add(terrain.mesh);
   sky.dome.q.renderOrder = 99; scene.add(sky.dome.q);
   const flora = new Flora(R, scene, shadow); bar(.7); await tick();
-  const bike = new Bike(scene), plane = new Plane(scene, shadow);
-  world = { scene, shadow, cam, sky, terrain, flora, bike, plane, rain: new Precip(scene), clouds: new Clouds(), post: new Post(), sunShadow: new SunShadow(), sound: new Sound(), ortho: new THREE.OrthographicCamera(-90, 90, 90, -90, 1, 700), frustum: new THREE.Frustum(), t: 0 };
+  const photo = new Photo(R), bike = new Bike(scene), plane = new Plane(scene, shadow);
+  world = { photo, scene, shadow, cam, sky, terrain, flora, bike, plane, rain: new Precip(scene), clouds: new Clouds(), post: new Post(), sunShadow: new SunShadow(), sound: new Sound(), ortho: new THREE.OrthographicCamera(-90, 90, 90, -90, 1, 700), frustum: new THREE.Frustum(), t: 0 };
   bike.show(false); plane.show(false); ui(); furnish(); setPlace(place); quality(guess(gpu(), matchMedia('(pointer:coarse)').matches, navigator.deviceMemory, navigator.hardwareConcurrency)); paintUi(); addEventListener('resize', resize); 
   $('#load p').textContent = t('Đang chuẩn bị ánh sáng và chất liệu cho card đồ họa');
   const one = (src, target) => src.children.flatMap(m => m.isGroup ? m.children.filter((c, i, l) => l.findIndex(q => q.material === c.material) === i) : [m]).map(m => [m, cam, target]), o = world, tot = p => $('#bar').style.setProperty('--p', .7 + p * .28);
@@ -101,7 +102,7 @@ async function boot() {
 }
 // everything that belongs to one region: houses, bridges, trains, cables, falls, landmarks
 function furnish() {
-  const o = world; for (const g of [o.pg, o.ps]) if (g) { g.removeFromParent(); g.traverse(m => m.geometry?.dispose()); }
+  const o = world; o.photo.region(W.set); $('#photo').innerHTML = credit(W.set); for (const g of [o.pg, o.ps]) if (g) { g.removeFromParent(); g.traverse(m => m.geometry?.dispose()); }
   const a = o.pg = new THREE.Group(), b = o.ps = new THREE.Group(), m = W.meta; o.scene.add(a); o.shadow.add(b);
   o.houses = buildings(a, b); bridges(a, b); landmarks(a, b); falls(a); o.movers = (m.trains || []).filter(t => t.pts.length > 9).map(t => new Train(a, b, t));
   const pairs = q => Array.from({ length: q.length / 2 }, (_, i) => [q[i * 2], q[i * 2 + 1]]);
@@ -114,7 +115,7 @@ function tagText() { for (const g of world.tags) { g.e.firstChild.textContent = 
 const nice = m => `${num(+(m / 1000).toFixed(1))} km`;
 function setPlace(p) {
   const m = W.meta, xz = ([la, lo]) => [(lo - m.lon) * m.kx, -(la - m.lat) * m.kz], P3 = q => { const [x, z] = xz(q); return [x, q[2], z]; }, c = { ...p, routes: m.routes?.[p.id] || { walk: m.walk, bike: m.bike }, fly: p.fly.wp ? { ...p.fly, start: [...P3(p.fly.start), p.fly.start[3]], wp: p.fly.wp.map(P3) } : tour() };
-  const h = Float32Array.from({ length: 4096 }, (_, i) => W.H[0][i * 256 + 7]).sort(), q = k => h[k * 4095 | 0]; st.sea = p.sea || [q(.02) + 60, Math.max(q(.02) + 300, q(.35))]; st.lift = p.area ? clamp(q(.5) + 2200 - 3050, -400, 4600) : 0;
+  const h = Float32Array.from({ length: 4096 }, (_, i) => W.H[0][i * (W.H[0].length >> 12) + 7]).sort(), q = k => h[k * 4095 | 0]; st.sea = p.sea || [q(.02) + 60, Math.max(q(.02) + 300, q(.35))]; st.lift = p.area ? clamp(q(.5) + 2200 - 3050, -400, 4600) : 0;
   st.place = p; world.modes = { walk: new Walk(c), ride: new Ride(world.bike, c), fly: new Fly(world.plane, c) }; world.view = p.menu ? p.menu.map(q => new THREE.Vector3(...P3(q))) : p.area && overlook(c.routes.walk); st.km = p.fly.km || Math.round(c.fly.km); st.area = p.area || 'swiss';
   placeText(); paintUi();
 }
@@ -164,7 +165,7 @@ function guess(gpu, touch, mem, cores = 8) {
   if (touch) return mem >= 8 && cores >= 8 ? 1 : 0; // iPhones hide their memory, and running out of it closes the page
   return /RTX|RX \d{4}|Apple M\d|Arc.* [AB]\d{3}/i.test(gpu) || /Apple GPU/.test(gpu) && cores >= 8 ? 2 : 1;
 }
-function quality(q) { st.q = q; scale = 1; const o = Q[q], W_ = world; W_.flora.quality(q); W_.clouds.u.uSteps.value = o.st; W_.smap?.dispose(); W_.smap = new THREE.WebGLRenderTarget(o.sh, o.sh, { depthTexture: new THREE.DepthTexture(o.sh, o.sh, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); U.uSMt.value = W_.smap.depthTexture; resize(); }
+function quality(q) { st.q = q; scale = 1; const o = Q[q], W_ = world; W_.flora.quality(q); W_.photo.size([1024, 2048, 2048][q]); W_.clouds.u.uSteps.value = o.st; W_.smap?.dispose(); W_.smap = new THREE.WebGLRenderTarget(o.sh, o.sh, { depthTexture: new THREE.DepthTexture(o.sh, o.sh, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); U.uSMt.value = W_.smap.depthTexture; resize(); }
 function resize() {
   const o = Q[st.q], pr = Math.min(devicePixelRatio || 1, 1.5) * o.px * scale, a = innerWidth, b = innerHeight; R.setPixelRatio(1); R.setSize(Math.round(a * pr), Math.round(b * pr), false); const w_ = canvas.width, h = canvas.height; world.rt?.dispose();
   world.rt = new THREE.WebGLRenderTarget(w_, h, { type: THREE.HalfFloatType, samples: o.s, depthTexture: new THREE.DepthTexture(w_, h, THREE.FloatType) }); world.clouds.u.uDepth.value = world.rt.depthTexture; world.post.size(w_, h, Math.max(2, Math.round(w_ * o.cl)), Math.max(2, Math.round(h * o.cl)), world.clouds); world.post.o.uFx.value = o.s ? 0 : 1; world.cam.aspect = a / b;
@@ -186,7 +187,7 @@ function frame(dt, snap) {
   const vel = X.copy(c.pos).sub(last).divideScalar(Math.max(dt, .001)); if (vel.length() > 200) vel.set(0, 0, 0); o.vel = (o.vel || new THREE.Vector3()).lerp(vel, .3); last.copy(c.pos);
   U.uCam.value.copy(c.pos); M4.makeRotationFromQuaternion(c.q).invert(); U.uPV.value.multiplyMatrices(cam.projectionMatrix, M4); M5.copy(U.uPV.value).invert(); o.clouds.u.uIPV.value.copy(M5); o.sky.dome.m.uniforms.uIPV.value.copy(M5); const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(c.q); o.clouds.u.uFwd.value.copy(fwd);
   o.frustum.setFromProjectionMatrix(M5.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); o.frustum.planes[4].constant = 1e9; o.frustum.planes[5].constant = 1e9;
-  const agl = c.pos.y - heightAt(c.pos.x, c.pos.z);
+  const agl = c.pos.y - heightAt(c.pos.x, c.pos.z); o.photo.update(c.pos, agl);
   o.n = o.terrain.update(c.pos, o.frustum, Q[st.q].lod); o.flora.update(c.pos, fwd, agl); o.houses.update(c.pos, [5500, 9000, 12000][st.q]); for (const m of o.movers) m.update(o.t); o.rain.update({ ...w, fall: w.fall * THREE.MathUtils.smoothstep(w.base + 500 - c.pos.y, 0, 400) }, o.vel, 2 * Math.tan(cam.fov * Math.PI / 360) / canvas.height);
   o.sunShadow.update(R);
   const lit = U.uSunC.value.y > .02 && agl < 500; U.uSMon.value = +lit;

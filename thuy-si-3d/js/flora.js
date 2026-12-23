@@ -40,7 +40,7 @@ bool place(vec2 cell, out vec3 P, out float S, out vec3 h){
   h = hash3(cell + 17.3); vec2 p = (cell + .1 + .8*h.xy)*6.5; P = vec3(p.x, 0., p.y);
   if (inside(uW1, p, 100.) < 1.) return false;
   bool nr = inside(uW0, p, 250.) > .5; vec4 m = nr ? textureLod(uMa,vec3((p-uW0.xy)/uW0.z,0.), 0.) : textureLod(uMa,vec3((p-uW1.xy)/uW1.z,1.), 0.);
-  if (m.b > .2) return false; float f = smoothstep(.25, .7, m.r), k = hash(cell*1.7+3.1);
+  if (m.b > .2) return false; float f = smoothstep(.25, .7, m.r); if (uWild > .5) { vec4 q = photo(p, vec2(12.,0.), vec2(0.,12.)); f = mix(f, smoothstep(.085,.045,dot(q.rgb,vec3(.3,.6,.1))) * smoothstep(.95,1.15,q.g/max(q.b,.001)) * smoothstep(.98,1.12,q.g/max(q.r,.001)), q.a); } float k = hash(cell*1.7+3.1);
   float y = nr ? hCub(uH0, uW0, p) : hLin(uH1, uW1, p); P.y = y - dot(p,p)*6.7e-8 - .15;
   float lone = .010*(1.-m.g)*smoothstep(1980.,1700.,alp(y)); if (h.z >= max(f*.94*smoothstep(2060.,1880.,alp(y)), lone)) return false;
   if (nr) { vec2 u = (p-uW0.xy)/uW0.z; if (m.a*25.5 < 3.2 || textureLod(uP0,u,0.).r*12.75 < 1.9 || textureLod(uMb,vec3(u,0.),0.).r > .06) return false; }

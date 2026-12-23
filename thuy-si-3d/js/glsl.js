@@ -100,10 +100,21 @@ Mask masks(vec2 p, float e0, float e1){
   m.ice = a1.a * e1 * (1. - e0); m.road = mix(1., a0.a, step(.5, e0)) * 25.5; m.trail = mix(1., tr, step(.5, e0)) * 12.75;
   m.built = mix(b1.r * e1, b0.r, e0); m.ao = mix(mix(f.g, b1.g, e1), b0.g, e0); vec2 fj = (texture(uNz, p/23.).ra - .5) * 7.; m.field = e0 > .5 ? textureLod(uMb, vec3((floor((u0 + fj/uW0.z)*2048.)+.5)/2048., 0.), 0.).b : textureLod(uMb, vec3((floor((u1 + fj*4./uW1.z)*2048.)+.5)/2048., 1.), 0.).b * step(.5, e1); m.paved = b0.a * e0; return m;
 }
-vec3 grassTint(vec2 p, float h){                    // shared by terrain and grass blades so they blend
+// real photographs in five nested windows (uPw: x0, z0, size, loaded); alpha tells where there is one
+uniform sampler2DArray uPh; uniform vec4 uPw[5]; uniform vec3 uPg; uniform float uWild;
+vec4 photo(vec2 p, vec2 gx, vec2 gy){
+  vec4 s = vec4(0.);
+  for (int i = 0; i < 5; i++) { vec4 w = uPw[i]; if (w.w < .5) continue; vec2 q = (p - w.xy) / w.z, e = min(q, 1. - q); float k = smoothstep(0., .05, min(e.x, e.y)) * (1. - s.a); if (k <= 0.) continue;
+    vec4 t = textureGrad(uPh, vec3(q, float(i)), gx / w.z, gy / w.z); k *= t.a; s += vec4(t.rgb, 1.) * k; if (s.a > .995) break; }
+  if (s.a < .001) return vec4(0.); vec3 c = s.rgb / s.a; return vec4(c * mix(uPg, vec3(.95), smoothstep(.45, .85, dot(c, vec3(.3,.6,.1)))), s.a);
+}
+vec3 grassPlain(vec2 p, float h){
   float a = texture(uNz, p / 900.).r, b = texture(uNz, p / 97.).a, c = texture(uNz, p / 19.).g;
   vec3 low = mix(vec3(.066,.122,.020), vec3(.098,.152,.028), a), high = mix(vec3(.084,.122,.028), vec3(.136,.146,.046), b);
   return mix(low, high, smoothstep(1150., 2050., alp(h) + (a - .5) * 500.)) * uTint * (.84 + .54 * c);
+}
+vec3 grassTint(vec2 p, float h){                    // shared by terrain and grass blades so they blend
+  vec4 q = photo(p, vec2(5.,0.), vec2(0.,5.)); return mix(grassPlain(p, h), q.rgb, q.a*.8);
 }
 float snowAt(vec3 P, vec3 n){
   float a = texture(uNz, P.xz / 700.).r, b = texture(uNz, P.xz / 41.).g;

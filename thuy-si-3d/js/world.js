@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { COMMON, LIGHT, SURF } from './glsl.js';
+import { heights } from './photo.js';
 
 export const U = {};                                 // every shared uniform lives here
 const v3 = (...a) => ({ value: new THREE.Vector3(...a) }), num = v => ({ value: v }), nul = () => ({ value: null });
-for (const k of ['uH0','uH1','uH2','uNz','uSky','uS0','uS1','uSMt','uMa','uMb','uP0','uM2','uN0','uN1','uN2','uCol','uNor','uN3']) U[k] = nul();
-Object.assign(U, { uPV: { value: new THREE.Matrix4() }, uSM: { value: new THREE.Matrix4() }, uCam: v3(), uSMc: v3(), uW0: v3(), uW1: v3(), uW2: v3(),
+for (const k of ['uH0','uH1','uH2','uNz','uSky','uS0','uS1','uSMt','uMa','uMb','uP0','uM2','uN0','uN1','uN2','uCol','uNor','uN3','uPh']) U[k] = nul();
+Object.assign(U, { uPw: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, 1, 0)) }, uPg: v3(1, 1, 1), uWild: num(0), uPV: { value: new THREE.Matrix4() }, uSM: { value: new THREE.Matrix4() }, uCam: v3(), uSMc: v3(), uW0: v3(), uW1: v3(), uW2: v3(),
   uSun: v3(0, 1, 0), uSunC: v3(), uAmbT: v3(), uAmbH: v3(), uAmbG: v3(), uCl: { value: new THREE.Vector4(3000, 3900, .4, 1) },
   uFc: num(2 / Math.log2(260001)), uT: num(0), uSnow: num(0), uWet: num(0), uHaze: num(4e-6), uFog: num(0), uNight: num(0), uOver: num(0), uWind: num(1), uSMon: num(0), uLake: num(558), uLeafy: num(0), uBio: v3(1, 0, 4300), uTint: v3(1, 1, 1) });
 
@@ -77,9 +78,10 @@ export async function loadRegion(loc, progress) {
   const [meta, ...bufs] = await fetchAll([[`data/${loc}/meta.json`, 'json'], ...names.map(n => [n, 'arrayBuffer'])], progress);
   const px = []; for (const b of bufs) px.push(await png(b));
   for (const k of ['uH0', 'uH1', 'uH2', 'uN0', 'uN1', 'uN2', 'uMa', 'uMb', 'uP0', 'uM2']) U[k].value?.dispose();
-  W.meta = meta; W.lake = U.uLake.value = meta.lake ?? 558; W.decks = []; U.uBio.value.set(...meta.bio || [1, 0, 4300]); U.uTint.value.set(...meta.tint || [1, 1, 1]); U.uLeafy.value = meta.leafy || 0; const hs = meta.hs || 10;
+  W.meta = meta; W.set = loc; W.lake = U.uLake.value = meta.lake ?? 558; W.decks = []; U.uBio.value.set(...meta.bio || [1, 0, 4300]); U.uTint.value.set(...meta.tint || [1, 1, 1]); U.uLeafy.value = meta.leafy || 0; U.uWild.value = +!!meta.bio; const hs = meta.hs || 10;
+  const fine = await Promise.all([heights(meta, meta.win.near, 2048, 13), heights(meta, meta.win.mid, 2048, 11)].map(q => q.catch(() => null)));   // real detail where the network allows it
   ['near', 'mid', 'far'].forEach((k, i) => {
-    const { data, w: n } = px[i], h = new Float32Array(n * n); W.n[i] = n; for (let j = 0; j < h.length; j++) h[j] = (data[j * 2] << 8 | data[j * 2 + 1]) / hs;
+    const { data, w } = px[i], n = fine[i] ? 2048 : w, h = fine[i] || new Float32Array(n * n); W.n[i] = n; if (!fine[i]) for (let j = 0; j < h.length; j++) h[j] = (data[j * 2] << 8 | data[j * 2 + 1]) / hs;
     W.H[i] = h; W.win[i] = meta.win[k]; U['uW' + i].value.set(...meta.win[k]);
     U['uH' + i].value = dataTex(h, n, n, THREE.RedFormat, THREE.FloatType, { nearest: true }); U['uN' + i].value = normals(h, n, meta.win[k][2] / n);
   });
@@ -146,6 +148,7 @@ uniform sampler2DArray uCol, uNor;    // uCol: grass, meadow, gravel, rock, snow
 varying vec3 vW;
 vec3 gX, gY;                                         // screen-space derivatives of P, taken outside any branch
 vec3 tri(sampler2DArray t, float l, vec3 p, float s, vec3 w){ vec3 q = p/s, a = gX/s, b = gY/s; const vec2 f = vec2(1.,-1.); return textureGrad(t,vec3(q.zy,l),a.zy,b.zy).rgb*w.x + textureGrad(t,vec3(q.xz,l),a.xz,b.xz).rgb*w.y + textureGrad(t,vec3(q.xy*f,l),a.xy*f,b.xy*f).rgb*w.z; }
+vec3 gDeep;
 vec3 waterLook(vec3 P, vec3 V, float d, float shade){
   float w1 = uT * .6, amp = mix(.055, .012, smoothstep(200., 6000., d)) * (1. + uWet * 1.2);
   float lo_ = max(0., log2(d*.0016*20.)); vec2 g = (textureLod(uNz, P.xz/13. + w1*.02, lo_).ra - textureLod(uNz, P.zx/11. - w1*.017, lo_).ar) + .7*(textureLod(uNz, P.xz/47. - w1*.006, max(0.,lo_-1.8)).ga - .5) + .6*(textureLod(uNz, P.xz/900. + w1*.0004, max(0.,lo_-6.)).ra - .5);
@@ -160,7 +163,7 @@ vec3 waterLook(vec3 P, vec3 V, float d, float shade){
       refl = aerial(c * (uSunC * max(dot(nn, uSun), 0.) * shadeAt(vec3(q.x,h,q.z)) + ambient(nn)), vec3(q.x, h, q.z)); break; }
     t *= 1.38;
   }
-  vec3 deep = vec3(.006,.052,.062), body = deep * (uSunC * max(uSun.y, 0.) * shade + ambient(vec3(0,1,0)));
+  vec3 body = gDeep * (uSunC * max(uSun.y, 0.) * shade + ambient(vec3(0,1,0)));
   vec3 H = normalize(uSun - V); float gl = pow(max(dot(n, H), 0.), mix(900., 260., smoothstep(100., 4000., d)));
   return mix(body, refl, F) + uSunC * gl * shade * F * 14.;
 }
@@ -173,11 +176,12 @@ void main(){
   if (e1 < 1.) { float z = 1.-e1; float s = 1.-n.y;   // beyond the mapped area cover follows height and slope
     m.forest = mix(m.forest, smoothstep(.35,.6, a.r*.6+b.g*.4+s*.8) * smoothstep(1850.,1650.,alp(P.y)) * smoothstep(.01,.05,s), z);
     m.rock = mix(m.rock, max(smoothstep(.28,.42,s+(b.r-.5)*.2), smoothstep(2250.,2700.,alp(P.y)+(b.r-.5)*600.)), z); }
+  vec4 ph = photo(p, gX.xz, gY.xz); vec3 rkD = vec3(1.); gDeep = mix(vec3(.006,.052,.062), ph.rgb*.55, ph.a*.7);
   c = mix(vec4(.5), (c-.5)*1.45+.5, 1.-.75*smoothstep(3000.,14000.,d));
   float near = 1. - smoothstep(60., 260., d), mid_ = 1. - smoothstep(400., 2600., d);
 
   // --- meadow
-  vec3 gt = grassTint(p, P.y), det = texture(uCol,vec3(p/2.3,0.)).rgb / vec3(.127,.162,.031);
+  vec3 gt = grassPlain(p, P.y), det = texture(uCol,vec3(p/2.3,0.)).rgb / vec3(.127,.162,.031);
   vec3 mead = texture(uCol,vec3(p/5.7 + b.xy*.3,1.)).rgb / vec3(.30,.31,.11);
   vec3 alb = gt * mix(vec3(1.), mix(det, mead, smoothstep(.35,.7,c.g)*.75), mid_*.8);
   alb *= .82 + .36*b.g; alb = mix(alb, vec3(.040,.066,.017)*(.7+.6*f.g), smoothstep(.60,.76,b.a*.5+c.g*.5)*.5);   // dwarf shrubs
@@ -191,19 +195,19 @@ void main(){
   vec3 floor_ = vec3(.044,.052,.020) * (.6+.8*f.g), crown = mix(vec3(.019,.042,.011), vec3(.050,.082,.022), c.g*.6+f.g*.4) * (.75+.5*b.r);
   float far_ = smoothstep(120., 900., d);
   alb = mix(alb, mix(floor_, crown, far_), can);
-  n = normalize(n + vec3(c.r-.5, 0., c.a-.5) * can * far_ * 1.5);
+  n = normalize(n + vec3(c.r-.5, 0., c.a-.5) * can * far_ * 1.5 * (1.-.6*ph.a));
   // --- rock, triplanar with strata
   float rk = clamp(m.rock * 1.25 + (c.r-.5)*.7*m.rock, 0., 1.) * (1. - can*.55); rk = smoothstep(.3,.62, rk + (f.g-.5)*.22);
   if (rk > .003) {
     vec3 w = pow(abs(n0), vec3(4.)); w /= w.x+w.y+w.z;
-    vec3 r1 = tri(uCol, 3., P, 7.3, w), r2 = tri(uCol, 3., P, 61., w), r3 = tri(uCol, 3., P, 530., w), r = r1 * mix(vec3(1.), r2/vec3(.19,.18,.137), .75); r = mix(r2 * mix(vec3(1.), r3/vec3(.19,.18,.137), .8), r, mid_); r = mix(r, mix(vec3(.19,.18,.145), r3, .75), smoothstep(5000., 16000., d));
+    vec3 r1 = tri(uCol, 3., P, 7.3, w), r2 = tri(uCol, 3., P, 61., w), r3 = tri(uCol, 3., P, 530., w), r = r1 * mix(vec3(1.), r2/vec3(.19,.18,.137), .75); rkD = r1/vec3(.19,.18,.137); r = mix(r2 * mix(vec3(1.), r3/vec3(.19,.18,.137), .8), r, mid_); r = mix(r, mix(vec3(.19,.18,.145), r3, .75), smoothstep(5000., 16000., d));
     float band = textureLod(uNz, vec2(P.y/140. + b.r*.22, a.g*2.), clamp(log2(d*.0022),0.,6.)).g; vec3 tint = mix(vec3(1.25,1.18,1.10), vec3(1.55,1.55,1.62), a.r);
     vec3 rc = r * tint * (.62 + .75*band);
     float gr = smoothstep(.62,.86,n0.y + (c.g-.5)*.5) * smoothstep(2650.,2100.,alp(P.y)); rc = mix(rc, gt*1.05, gr*.8);
     float hi_ = smoothstep(1900.,2800.,alp(P.y)+(b.r-.5)*500.); rc = mix(rc, vec3(dot(rc,vec3(.3,.6,.1)))*vec3(.80,.82,.86), hi_*.85);
     alb = mix(alb, rc, rk);
     vec3 rn = tri(uNor, 2., P, 7.3, w)*2.-1., rn2 = tri(uNor, 2., P, 61., w)*2.-1.;
-    n = normalize(n + (vec3(rn.x, rn.y*.4, rn.y) * mix(.25,.75,mid_) + vec3(rn2.x, 0., rn2.y)*1.1) * rk * (1.-gr*.7)); dn *= 1.-rk;
+    n = normalize(n + (vec3(rn.x, rn.y*.4, rn.y) * mix(.25,.75,mid_) + vec3(rn2.x, 0., rn2.y)*1.1*(1.-.7*ph.a)) * rk * (1.-gr*.7)); dn *= 1.-rk;
   }
   // --- settlement seen from far, trails, roads
   alb = mix(alb, mix(vec3(.16,.10,.075), vec3(.36,.34,.31), step(.5,f.g)), m.built * smoothstep(3500.,9000.,d) * .55);
@@ -215,11 +219,16 @@ void main(){
   if (m.paved > .01) { vec3 st = texture(uCol,vec3(p/1.1,2.)).rgb * vec3(.40,.385,.36) * (.75+.35*c.g); alb = mix(alb, st, m.paved*(1.-can)); dn = mix(dn, vec2(0.), m.paved*.6); }
   alb = mix(alb, vec3(.17,.17,.155)*(.7+.6*f.g), smoothstep(.02,.35,m.built)*(1.-can)*.55*(1.-m.paved)*(1.-smoothstep(2500.,6000.,d)));   // yards
   can *= 1.-max(tw,rw);
+  // --- the photograph, sharpened close by with the texture of whatever grows or lies there
+  if (ph.a > .003) {
+    float kn = 1. - smoothstep(25., 420., d); vec3 D = mix(mix(det, mead, smoothstep(.35,.7,c.g)*.75), rkD, rk); D = clamp(mix(vec3(dot(D,vec3(.3,.6,.1))), D, .35), .25, 2.4);
+    vec3 q = ph.rgb * mix(vec3(1.), D, kn*.85); q = mix(q, alb, max(tw,rw)*.7*(1.-smoothstep(50.,260.,d))); alb = mix(alb, q, ph.a);
+  }
   // --- wet
   alb *= 1. - uWet*.42*(1.-m.water); rough -= uWet*.6;
   // --- snow and ice
   float sn = snowAt(P, n0), ic = m.ice * smoothstep(.45,.62,n0.y+(c.g-.5)*.2);
-  sn = max(sn, ic) * (1. - can*far_*.42) * (1.-smoothstep(.0,.6,m.water)); sn = max(sn, smoothstep(3000.,3500.,alp(P.y)+(b.a-.5)*700.)*smoothstep(.40,.60,n0.y+(c.g-.5)*.35)); sn *= 1. - rk*smoothstep(.72,.42,n0.y)*.7;
+  sn = max(sn, ic) * (1. - can*far_*.42) * (1.-smoothstep(.0,.6,m.water)); sn = max(sn, smoothstep(3000.,3500.,alp(P.y)+(b.a-.5)*700.)*smoothstep(.40,.60,n0.y+(c.g-.5)*.35)); sn *= 1. - rk*smoothstep(.72,.42,n0.y)*.7; sn *= mix(1., smoothstep(0.,.3,uSnow), ph.a);
   vec3 sc = vec3(.86,.88,.91) * mix(vec3(1.), texture(uCol,vec3(p/6.,4.)).rgb/.59, .5*near) * (.93+.14*c.g);
   sc = mix(sc, vec3(.50,.64,.72), ic*(1.-uSnow)*smoothstep(.52,.78,b.g)*.6);
   sc = mix(sc, sc*vec3(.80,.79,.78), max(tw,rw)*.8);
@@ -229,7 +238,7 @@ void main(){
   float nl = max(dot(n, uSun), 0.), sh = shadeAt(P) * cloudShadow(P);
   float sm = d < 400. ? shadowMap(P, nl) : 1.;
   sh *= sm * (1. - can*(1.-far_)*.45);
-  float ao = m.ao * (1. - can*(1.-far_)*.35);
+  float ao = mix(m.ao, 1., .35*ph.a) * (1. - can*(1.-far_)*.35);
   vec3 col = alb * (uSunC * nl * sh + ambient(n) * ao + uAmbG*.25*(1.-ao));
   vec3 H = normalize(uSun - V);
   col += uSunC * sh * pow(max(dot(n,H),0.), 60.) * (.02 + .5*uWet*(rw+tw*.5+rk*.4)) * (1.-sn);

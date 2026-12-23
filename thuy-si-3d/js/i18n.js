@@ -42,6 +42,7 @@ const EN = {
   '6.768 m · hồ Llanganuco, Peru': '6,768 m · the Llanganuco lakes, Peru', 'Lên thung lũng dưới Huascarán': 'Up the valley below Huascarán', 'Ven hồ Llanganuco': 'Along the Llanganuco lakes', 'Giữa Huascarán và Huandoy': 'Between Huascarán and Huandoy',
   '3.055 m · lòng chảo núi lửa đảo Maui, Hawaii': '3,055 m · a volcanic crater on Maui, Hawaii', 'Xuống lòng chảo núi lửa': 'Down into the crater', 'Đổ dốc từ đỉnh núi': 'Downhill from the summit', 'Quanh lòng chảo Haleakalā': 'Around the Haleakalā crater',
   '310 m · hồ Wakatipu và dãy Remarkables, New Zealand': '310 m · Lake Wakatipu and the Remarkables, New Zealand', 'Lên sườn núi Ben Lomond': 'Up the slopes of Ben Lomond', 'Ven hồ Wakatipu': 'Along Lake Wakatipu', 'Qua hồ tới dãy Remarkables': 'Over the lake to the Remarkables',
+  'Ảnh chụp': 'Photographs',
   // weather and modes
   'Nắng đẹp': 'Sunny', 'Có mây': 'Cloudy', 'Mưa': 'Rain', 'Tuyết rơi': 'Snowfall', 'Tuyết nắng': 'Sunny snow', 'Biển mây': 'Sea of fog',
   'Đi bộ': 'Walk', 'Xe đạp': 'Bike', 'Máy bay': 'Plane', 'Đi bộ (1)': 'Walk (1)', 'Xe đạp (2)': 'Bike (2)', 'Máy bay (3)': 'Plane (3)',

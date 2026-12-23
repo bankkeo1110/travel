@@ -52,7 +52,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 .board{display:grid;grid-template-columns:30px 1fr auto;gap:13px;align-items:center;min-height:62px;padding:8px 40px 8px 16px;text-align:left;background:var(--sign);color:var(--ink);clip-path:polygon(0 0,calc(100% - 26px) 0,100% 50%,calc(100% - 26px) 100%,0 100%);transition:padding .18s,filter .18s}
 .board:hover{padding-left:26px;filter:brightness(1.07)}.board:focus-visible{outline-offset:-5px;outline-color:var(--ink)}
 .board svg{width:30px;height:30px}.board b{display:block;font:700 21px/1.1 "Barlow Semi Condensed",Barlow,sans-serif}.board small{font-size:14.500px;font-weight:500}.board em{font:600 17px/1 "Barlow Semi Condensed",Barlow,sans-serif;font-style:normal;white-space:nowrap}
-#start .weather{margin-top:20px}#credit{margin:18px 0 0;max-width:640px;font-size:13px;line-height:1.45;opacity:.82;text-shadow:0 1px 4px rgba(0,0,0,.7)}#credit a{color:inherit}
+#start .weather{margin-top:20px}#credit b{font-weight:inherit}#credit{margin:18px 0 0;max-width:640px;font-size:13px;line-height:1.45;opacity:.82;text-shadow:0 1px 4px rgba(0,0,0,.7)}#credit a{color:inherit}
 .weather{display:flex;gap:4px;flex-wrap:wrap}
 .lang{position:absolute;top:calc(14px + var(--t));right:calc(14px + var(--r));display:flex;gap:4px}.lang button{min-height:44px;padding:0 13px;border-radius:4px;background:var(--glass);font-size:15px}
 .weather button{display:flex;align-items:center;gap:7px;min-height:44px;padding:0 13px;border-radius:4px;background:var(--glass);font-size:15px}.weather button:hover{background:rgba(40,52,56,.8)}
@@ -75,7 +75,7 @@ body:not(.ready) #start,.moving #start{visibility:hidden}.ready:not(.moving) #lo
 <button type="button" class="board" data-mode-btn="fly"><svg aria-hidden="true"><use href="#i-fly"/></svg><span><b>Máy bay</b><small>Tới Eiger, Mönch, Jungfrau</small></span><em>23 km</em></button>
 </div>
 <div class="weather" role="group" aria-label="Thời tiết"></div>
-<p id="credit"><span>Địa hình</span>: produced using Copernicus WorldDEM-90 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. <span>Rừng, đường, nhà, cáp treo</span>: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Texture: ambientCG (CC0), ez-tree (MIT). <span>Chi tiết dưới 90 m và kiểu nhà được mô phỏng thêm.</span></p>
+<p id="credit"><span>Địa hình</span>: produced using Copernicus WorldDEM-90 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. <a href="https://mapterhorn.com/attribution">© Mapterhorn</a>. <span>Ảnh chụp</span>: <b id="photo"></b>. <span>Rừng, đường, nhà, cáp treo</span>: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Texture: ambientCG (CC0), ez-tree (MIT). <span>Chi tiết dưới 90 m và kiểu nhà được mô phỏng thêm.</span></p>
 </main>
 
 <style>
