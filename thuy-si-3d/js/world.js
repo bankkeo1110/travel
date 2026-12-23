@@ -198,16 +198,17 @@ void main(){
   n = normalize(n + vec3(c.r-.5, 0., c.a-.5) * can * far_ * 1.5 * (1.-.6*ph.a));
   // --- rock, triplanar with strata
   float rk = clamp(m.rock * 1.25 + (c.r-.5)*.7*m.rock, 0., 1.) * (1. - can*.55); rk = smoothstep(.3,.62, rk + (f.g-.5)*.22);
-  if (rk > .003) {
+  float steep = smoothstep(.74,.50,n0.y) * ph.a * (1. - m.water);   // a photo from above says little about a wall
+  if (rk > .003 || steep > .003) {
     vec3 w = pow(abs(n0), vec3(4.)); w /= w.x+w.y+w.z;
-    vec3 r1 = tri(uCol, 3., P, 7.3, w), r2 = tri(uCol, 3., P, 61., w), r3 = tri(uCol, 3., P, 530., w), r = r1 * mix(vec3(1.), r2/vec3(.19,.18,.137), .75); rkD = r1/vec3(.19,.18,.137); r = mix(r2 * mix(vec3(1.), r3/vec3(.19,.18,.137), .8), r, mid_); r = mix(r, mix(vec3(.19,.18,.145), r3, .75), smoothstep(5000., 16000., d));
+    vec3 r1 = tri(uCol, 3., P, 7.3, w), r2 = tri(uCol, 3., P, 61., w), r3 = tri(uCol, 3., P, 530., w), r = r1 * mix(vec3(1.), r2/vec3(.19,.18,.137), .75); rkD = mix(r2*r3/vec3(.0361,.0324,.0188), r1/vec3(.19,.18,.137)*mix(vec3(1.), r2/vec3(.19,.18,.137), .75), mid_); r = mix(r2 * mix(vec3(1.), r3/vec3(.19,.18,.137), .8), r, mid_); r = mix(r, mix(vec3(.19,.18,.145), r3, .75), smoothstep(5000., 16000., d));
     float band = textureLod(uNz, vec2(P.y/140. + b.r*.22, a.g*2.), clamp(log2(d*.0022),0.,6.)).g; vec3 tint = mix(vec3(1.25,1.18,1.10), vec3(1.55,1.55,1.62), a.r);
     vec3 rc = r * tint * (.62 + .75*band);
     float gr = smoothstep(.62,.86,n0.y + (c.g-.5)*.5) * smoothstep(2650.,2100.,alp(P.y)); rc = mix(rc, gt*1.05, gr*.8);
     float hi_ = smoothstep(1900.,2800.,alp(P.y)+(b.r-.5)*500.); rc = mix(rc, vec3(dot(rc,vec3(.3,.6,.1)))*vec3(.80,.82,.86), hi_*.85);
     alb = mix(alb, rc, rk);
     vec3 rn = tri(uNor, 2., P, 7.3, w)*2.-1., rn2 = tri(uNor, 2., P, 61., w)*2.-1.;
-    n = normalize(n + (vec3(rn.x, rn.y*.4, rn.y) * mix(.25,.75,mid_) + vec3(rn2.x, 0., rn2.y)*1.1*(1.-.7*ph.a)) * rk * (1.-gr*.7)); dn *= 1.-rk;
+    n = normalize(n + (vec3(rn.x, rn.y*.4, rn.y) * mix(.25,.75,mid_) + vec3(rn2.x, 0., rn2.y)*1.1*(1.-.7*ph.a)) * max(rk, steep*.8) * (1.-gr*.7*(1.-steep))); dn *= 1.-max(rk,steep);
   }
   // --- settlement seen from far, trails, roads
   alb = mix(alb, mix(vec3(.16,.10,.075), vec3(.36,.34,.31), step(.5,f.g)), m.built * smoothstep(3500.,9000.,d) * .55);
@@ -222,7 +223,9 @@ void main(){
   // --- the photograph, sharpened close by with the texture of whatever grows or lies there
   if (ph.a > .003) {
     float kn = 1. - smoothstep(25., 420., d); vec3 D = mix(mix(det, mead, smoothstep(.35,.7,c.g)*.75), rkD, rk); D = clamp(mix(vec3(dot(D,vec3(.3,.6,.1))), D, .35), .25, 2.4);
-    vec3 q = ph.rgb * mix(vec3(1.), D, kn*.85); q = mix(q, alb, max(tw,rw)*.7*(1.-smoothstep(50.,260.,d))); alb = mix(alb, q, ph.a);
+    vec3 q = ph.rgb * mix(vec3(1.), D, kn*.85); q = mix(q, alb, .5*(1.-smoothstep(12.,110.,d)));
+    if (steep > .003) { vec3 w = photo(p, vec2(90.,0.), vec2(0.,90.)).rgb; w = mix(w, vec3(.19,.175,.15), .5*smoothstep(.13,.05,dot(w,vec3(.3,.6,.1))) + .2);
+      float band = textureLod(uNz, vec2(P.y/140. + b.r*.22, a.g*2.), clamp(log2(d*.0022),0.,6.)).g; vec3 g_ = mix(vec3(dot(rkD,vec3(.3,.6,.1))), rkD, .5); q = mix(q, w * clamp(g_,.2,2.2) * (.62+.75*band), steep*.85*(1.-smoothstep(9000.,20000.,d))); } q = mix(q, alb, max(tw,rw)*.7*(1.-smoothstep(50.,260.,d))); alb = mix(alb, q, ph.a);
   }
   // --- wet
   alb *= 1. - uWet*.42*(1.-m.water); rough -= uWet*.6;

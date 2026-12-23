@@ -66,7 +66,7 @@ export class Sky {
     U.uAmbT.value.fromArray(mx(top.map((v, i) => v * .75 + hor[i] * .25), oc)).multiplyScalar(1.12); U.uAmbH.value.fromArray(mx(hor.map((v, i) => v * .6 + top[i] * .2), oc.map(v => v * .72)));
     const E = U.uSunC.value.y * Math.max(U.uSun.value.y, 0) + U.uAmbT.value.y; const gb = w.snow * .75 + .11; U.uAmbG.value.set(1, .97, .86).multiplyScalar(gb * E * .7);
     // the eye adapts, but not completely: evenings stay dusky and nights stay dark
-    const L = U.uSunC.value.y * Math.max(U.uSun.value.y, .22) * .75 + U.uAmbT.value.y; this.exposure = 1.32 / (Math.max(L, .024) ** .86) * (1 - w.snow * .10);
+    const L = U.uSunC.value.y * Math.max(U.uSun.value.y, .22) * .75 + U.uAmbT.value.y; this.exposure = 1.5 / (Math.max(L, .024) ** .86) * (1 - w.snow * .10);
     this.table.render(this.r, this.lut);
   }
 }
@@ -78,9 +78,9 @@ float dens(vec3 p, bool fine){
   float h = (p.y - uCl.x) / (uCl.y - uCl.x); if (h < 0. || h > 1.) return 0.;
   float cv = cloudCover(p.xz); if (cv < .01) return 0.;
   vec3 q = p + vec3(uT*.9*uWind, 0., uT*.35*uWind);
-  float prof = smoothstep(0., .12, h) * (1. - smoothstep(.25 + .75*cv, .45 + .75*cv, h));
-  float n = textureLod(uN3, q / 2500., 0.).r*.62 + textureLod(uN3, q / 830. + .3, 0.).r*.38; if (fine) n = n*.80 + textureLod(uN3, q / 240. + .6, 0.).r*.20;
-  return clamp((cv*1.25*prof - (1.-n)*.95) * 3.2, 0., 1.) * uCl.w;
+  float prof = smoothstep(0., .07, h) * (1. - smoothstep(.05 + .35*cv, .30 + .80*cv, h)*.92);
+  float n = textureLod(uN3, q / 2500., 0.).r*.62 + textureLod(uN3, q / 830. + .3, 0.).r*.38; if (fine) n = n*.66 + textureLod(uN3, q / 410. + .6, 0.).r*.21 + textureLod(uN3, q / 137. + .2, 0.).r*.13;
+  return clamp((cv*1.32*prof - (1.-n)*1.02) * 4.5, 0., 1.) * uCl.w;
 }`;
 const LD = `float dist(float d){ return exp2(d*2./uFc)-1.; }`;
 export class Clouds {

@@ -111,10 +111,10 @@ vec4 photo(vec2 p, vec2 gx, vec2 gy){
 vec3 grassPlain(vec2 p, float h){
   float a = texture(uNz, p / 900.).r, b = texture(uNz, p / 97.).a, c = texture(uNz, p / 19.).g;
   vec3 low = mix(vec3(.066,.122,.020), vec3(.098,.152,.028), a), high = mix(vec3(.084,.122,.028), vec3(.136,.146,.046), b);
-  return mix(low, high, smoothstep(1150., 2050., alp(h) + (a - .5) * 500.)) * uTint * (.84 + .54 * c);
+  vec3 g = mix(low, high, smoothstep(1150., 2050., alp(h) + (a - .5) * 500.)) * uTint * (.84 + .54 * c); return mix(vec3(dot(g, vec3(.3,.6,.1))), g, .80);
 }
 vec3 grassTint(vec2 p, float h){                    // shared by terrain and grass blades so they blend
-  vec4 q = photo(p, vec2(5.,0.), vec2(0.,5.)); return mix(grassPlain(p, h), q.rgb, q.a*.8);
+  vec4 q = photo(p, vec2(5.,0.), vec2(0.,5.)); return mix(grassPlain(p, h), q.rgb, q.a*.5);
 }
 float snowAt(vec3 P, vec3 n){
   float a = texture(uNz, P.xz / 700.).r, b = texture(uNz, P.xz / 41.).g;

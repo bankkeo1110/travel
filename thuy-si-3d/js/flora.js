@@ -112,9 +112,9 @@ export class Flora {
         k = (1.-smoothstep(uR*.55,uR,d))*smoothstep(.75,1.7,tr+(h.z-.5)*.7)*(1.-.75*smoothstep(.45,.8,m.g))*(1.-.65*smoothstep(.4,.8,m.r))*(1.-smoothstep(.75,1.3,length(sl)));
         P.y = groundNear(p); k *= 1.-snowAt(P,vec3(0.,1.,0.)); return k > .04; }`;
     this.gu = { uB: { value: new THREE.Vector2() }, uR: { value: 24 } };
-    this.gmat = material(common('.27') + /* glsl */`attribute vec3 aB; varying vec3 vW,vC,vN; varying float vT; void main(){
+    this.gmat = material(common('.22') + /* glsl */`attribute vec3 aB; varying vec3 vW,vC,vN; varying float vT; void main(){
       gl_Position = vec4(2.,2.,2.,1.); vec3 P,h; float k; if (!spot(P,h,k)) return; float a = h.z*6.28, c = cos(a), s = sin(a), pt = texture(uNz,P.xz/23.).a;
-      float H = mix(.12,.30,h.y*h.y)*(.55+.95*pt)*k; vec3 p = vec3(position.x, position.y*H, position.z); p.xz += vec2(cos(aB.y),sin(aB.y))*aB.z*H; p.xz = mat2(c,s,-s,c)*p.xz*vec2(mix(.7,1.2,pt));
+      float H = mix(.16,.42,h.y*h.y)*(.55+.95*pt)*k; vec3 p = vec3(position.x, position.y*H, position.z); p.xz += vec2(cos(aB.y),sin(aB.y))*aB.z*H; p.xz = mat2(c,s,-s,c)*p.xz*vec2(mix(.7,1.2,pt));
       float t = aB.x, wv = texture(uNz,P.xz/70.-vec2(uT*.045*uWind,uT*.02)).g; p.xz += normalize(vec2(1.,.4))*(wv-.35)*t*t*H*(.55+.6*uWind); 
       vec3 g = grassTint(P.xz,P.y); vC = mix(g*.62, g*mix(vec3(1.35,1.42,1.1),vec3(1.9,1.65,1.0),step(.72,fract(aB.y*.37+h.x))*.8), t); vT = t; vN = normalize(vec3(-s*.35,1.,c*.35)+vec3(cos(aB.y),0.,sin(aB.y))*.35); vW = P+p; gl_Position = project(vW); }`,
       /* glsl */`varying vec3 vW,vC,vN; varying float vT; void main(){ vec3 V = normalize(vW-uCam); float sh = shadeAt(vW)*cloudShadow(vW)*shadowMap(vW,.7);
@@ -144,12 +144,12 @@ export class Flora {
       c = mix(c, grassTint(vW.xz,vW.y)*.8, smoothstep(.6,.95,n.y)*smoothstep(.45,.7,texture(uNz,vO.xz/3.).r)*.7); c = mix(c, vec3(.84,.87,.91), snowAt(vW,vec3(0,1,0))*smoothstep(.25,.6,n.y)); c *= 1.-uWet*.4; float nl = max(dot(n,uSun),0.);
       gl_FragColor = vec4(aerial(c*(uSunC*nl*shadeAt(vW)*cloudShadow(vW)*shadowMap(vW+n*.04,nl)+ambient(n)*.85),vW),1.); }`, { surf: true, uniforms: u }), 1); scene.add(this.bmesh); this.bsh = mesh(ge, material(vs, 'varying vec3 vW,vN,vO; varying float vS; void main(){ gl_FragColor = vec4(1.); }', { surf: true, uniforms: u, defines: { SHADOW: '' } })); shadowScene.add(this.bsh);
   }
-  quality(q) { const n = [90, 150, 205][q]; this.gmesh.geometry = inst(this.gbase, n); this.gu.uR.value = n * .27 * .62; this.gn = n; }
+  quality(q) { const n = [100, 185, 260][q]; this.gmesh.geometry = inst(this.gbase, n); this.gu.uR.value = n * .22 * .62; this.gn = n; }
   update(cam, fwd, agl) {
     this.uB.value.set(Math.floor(cam.x / 6.5), Math.floor(cam.z / 6.5));
     for (const r of this.rings) r.u.value.set(Math.floor(cam.x / 6.5 / r.k), Math.floor(cam.z / 6.5 / r.k));
     this.bu.uB.value.set(Math.floor(cam.x / 7), Math.floor(cam.z / 7)); this.bmesh.visible = this.bsh.visible = agl < 120;
-    const f = Math.hypot(fwd.x, fwd.z) || 1, R = this.gu.uR.value, o = R * .55; this.gu.uB.value.set(Math.round((cam.x + fwd.x / f * o) / .27), Math.round((cam.z + fwd.z / f * o) / .27));
+    const f = Math.hypot(fwd.x, fwd.z) || 1, R = this.gu.uR.value, o = R * .55; this.gu.uB.value.set(Math.round((cam.x + fwd.x / f * o) / .22), Math.round((cam.z + fwd.z / f * o) / .22));
     this.fu.uB.value.set(Math.round((cam.x + fwd.x / f * 14) / .8), Math.round((cam.z + fwd.z / f * 14) / .8));
     this.gmesh.visible = this.fmesh.visible = agl < 14 && U.uSnow.value < .97;
   }

@@ -4,13 +4,13 @@ import { U, W } from './world.js';
 /* Real photographs and real heights, streamed from open map servers while the page runs.
    Every failure falls back to what is baked into data/, so the page still works without them. */
 const wmts = (layer, z, x, y) => `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX=${z}&TILEROW=${y}&TILECOL=${x}&FORMAT=image/jpeg`;
-const EOX = { max: 14, gain: [1, 1, 1], url: (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/${z}/${y}/${x}.jpg`, by: '<a href="https://cloudless.eox.at">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)' };
+const EOX = { max: 14, gain: [1.1, 1.07, 1.02], url: (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/${z}/${y}/${x}.jpg`, by: '<a href="https://cloudless.eox.at">EOxCloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)' };
 const SRC = {
-  ch: { max: 18, gain: [.62, .60, .56], url: (z, x, y) => `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/${z}/${x}/${y}.jpeg`, by: '© <a href="https://www.swisstopo.admin.ch">swisstopo</a>' },
-  fr: { max: 18, gain: [.62, .60, .56], url: (z, x, y) => wmts('ORTHOIMAGERY.ORTHOPHOTOS', z, x, y), by: '© <a href="https://geoservices.ign.fr">IGN</a>' },
-  at: { max: 18, gain: [.62, .60, .56], url: (z, x, y) => `https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/${z}/${y}/${x}.jpeg`, by: '© <a href="https://basemap.at">basemap.at</a>' },
-  jp: { max: 17, gain: [.70, .68, .62], url: (z, x, y) => `https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/${z}/${x}/${y}.jpg`, by: '© <a href="https://maps.gsi.go.jp/development/ichiran.html">GSI Japan</a>' },
-  us: { max: 16, gain: [.70, .68, .62], url: (z, x, y) => `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`, by: 'USGS' },
+  ch: { max: 18, gain: [.80, .77, .72], url: (z, x, y) => `https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissimage/default/current/3857/${z}/${x}/${y}.jpeg`, by: '© <a href="https://www.swisstopo.admin.ch">swisstopo</a>' },
+  fr: { max: 18, gain: [.80, .77, .72], url: (z, x, y) => wmts('ORTHOIMAGERY.ORTHOPHOTOS', z, x, y), by: '© <a href="https://geoservices.ign.fr">IGN</a>' },
+  at: { max: 18, gain: [.80, .77, .72], url: (z, x, y) => `https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/${z}/${y}/${x}.jpeg`, by: '© <a href="https://basemap.at">basemap.at</a>' },
+  jp: { max: 17, gain: [.82, .79, .73], url: (z, x, y) => `https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/${z}/${x}/${y}.jpg`, by: '© <a href="https://maps.gsi.go.jp/development/ichiran.html">GSI Japan</a>' },
+  us: { max: 16, gain: [.82, .79, .73], url: (z, x, y) => `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`, by: 'USGS' },
 };
 const OF = { niederhorn: 'ch', bern: 'ch', spiez: 'ch', lauterbrunnen: 'ch', matterhorn: 'ch', chamonix: 'fr', hallstatt: 'at', fuji: 'jp', napali: 'us', haleakala: 'us' };
 export const credit = set => [SRC[OF[set]]?.by, EOX.by].filter(Boolean).join(', ');
