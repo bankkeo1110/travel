@@ -7,13 +7,13 @@ R_={
  'danang':dict(cap=80000,walk=[(16.0610,108.2222),(16.0612,108.2300),(16.0605,108.2400),(16.0600,108.2468)],bike=[(16.0900,108.2475),(16.1002,108.2775)],
   peaks=[('Đỉnh Bàn Cờ',693,16.1196,108.2867),('Ngũ Hành Sơn',106,16.0040,108.2628)],sights=[('Cầu Rồng',16.0612,108.2279,42),('Chùa Linh Ứng',16.1002,108.2784,80),('Biển Mỹ Khê',16.0640,108.2490,14),('Chợ Hàn',16.0684,108.2243,30)],
   marks=[('dragon',16.06106,108.22437,0,16.06128,108.23146),('quanam',16.1003,108.2788,0)],view=(16.0535,108.2262,150,16.0700,108.2300,40)),
- 'hue':dict(cap=70000,walk=[(16.4690,107.5790),(16.4672,107.5800),(16.4690,107.5860),(16.4700,107.5875),(16.4676,107.5902)],bike=[(16.4695,107.5880),(16.4620,107.5700),(16.4537,107.5450)],
+ 'hue':dict(cap=70000,walk=[(16.4690,107.5790),(16.4672,107.5800),(16.4690,107.5860),(16.4700,107.5875),(16.4676,107.5902)],bike=[(16.4683,107.5850),(16.4620,107.5700),(16.4537,107.5450)],
   peaks=[('Núi Ngự Bình',103,16.4418,107.5961),('Núi Kim Phụng',475,16.3903,107.5355)],sights=[('Ngọ Môn',16.4677,107.5791,36),('Kỳ Đài',16.4662,107.5805,60),('Chùa Thiên Mụ',16.4537,107.5446,34),('Cầu Trường Tiền',16.4689,107.5889,24),('Chợ Đông Ba',16.4724,107.5886,24)],
   marks=[('ngomon',16.4677,107.5791,-53),('kydai',16.4662,107.5806,-53),('thienmu',16.45335,107.54480,0),('truongtien',16.47015,107.58746,0,16.46763,107.59025)],view=(16.4590,107.5840,190,16.4700,107.5785,20)),
  'phongnha':dict(cap=9000,walk=[(17.6085,106.3040),(17.5980,106.2920),(17.5900,106.2840)],bike=[(17.6122,106.3062),(17.5960,106.2885)],
   peaks=[],sights=[('Động Phong Nha',17.5801,106.2840,40),('Sông Son',17.6030,106.2975,12)],marks=[],view=(17.6040,106.3010,130,17.5870,106.2820,60)),
  'phuyen':dict(cap=40000,walk=[(13.3465,109.2860),(13.3535,109.2932)],bike=[(13.3230,109.2790),(13.3390,109.2800),(13.3465,109.2880)],
-  peaks=[],sights=[('Gành Đá Đĩa',13.3542,109.2938,22),('Nhà thờ Mằng Lăng',13.3342,109.2260,30),('Đầm Ô Loan',13.2830,109.2700,12)],marks=[('basalt',13.35425,109.29385,0)],view=(13.3562,109.2965,45,13.3515,109.2880,5)),
+  peaks=[],sights=[('Gành Đá Đĩa',13.3542,109.2938,22),('Nhà thờ Mằng Lăng',13.3342,109.2260,30),('Đầm Ô Loan',13.2830,109.2700,12)],marks=[('basalt',13.35425,109.29385,0)],view=(13.35365,109.29455,13,13.3546,109.2933,2)),
 }[nm]
 meta=json.load(open(O+'meta.json'));LA,LO,KX,KZ=(meta[k] for k in('lat','lon','kx','kz'));X=lambda lo:(lo-LO)*KX;Z=lambda la:-(la-LA)*KZ
 F,TAG,PTS,BL=pickle.load(open(D+nm+'.pkl','rb'))
@@ -60,9 +60,8 @@ for _,q,h,ar in cand[:R_['cap']]:
 print(nm,'footprints',len(BL),'drawn',len(B)//8,'height known',np.mean([c[2]>0 for c in cand]))
 green=ras(S0,{(26,1),(26,2),(26,3)},N);pav=np.maximum(pav,np.clip((bl(built,5)-.12)*4,0,.85)*(1-fo)*(1-farm)*(1-green)*(1-sand))      # town ground is concrete, not grass
 dry=1-np.clip(wt*2,0,1);fo*=dry*(1-np.clip(built*3,0,1));fld=np.zeros((N,N),np.uint8);fld[farm>.5]=60;fld[(sand>.4)&(wt<.5)]=14
-save('near_a',np.dstack([u8(fo),u8(ro*dry),u8(wt),u8(road)]));save('near_b',np.dstack([u8(bl(built,1)),np.full((N,N),255,np.uint8),fld,u8(pav*dry)]))
-w1=ras(S1,WATER,N);f1=np.maximum(ras(S1,{(5,1)},N),.55*ras(S1,{(5,2)},N));r1=ras(S1,{(18,1),(18,2)},N);s1=.42*ras(S1,{(20,1)},N);fa=ras(S1,{(21,1),(21,3)},N);dry=1-np.clip(w1*2,0,1)
-save('mid_a',np.dstack([u8(f1*dry),u8(r1*dry),u8(w1),np.zeros((N,N),np.uint8)]));save('mid_b',np.dstack([u8(s1*dry),np.full((N,N),255,np.uint8),np.where(fa>.5,60,0).astype(np.uint8),np.zeros((N,N),np.uint8)]))
+w1=ras(S1,WATER,N);f1=np.maximum(ras(S1,{(5,1)},N),.55*ras(S1,{(5,2)},N));r1=ras(S1,{(18,1),(18,2)},N);s1=.42*ras(S1,{(20,1)},N);fa=ras(S1,{(21,1),(21,3)},N);dry1=1-np.clip(w1*2,0,1)
+save('mid_a',np.dstack([u8(f1*dry1),u8(r1*dry1),u8(w1),np.zeros((N,N),np.uint8)]));save('mid_b',np.dstack([u8(s1*dry1),np.full((N,N),255,np.uint8),np.where(fa>.5,60,0).astype(np.uint8),np.zeros((N,N),np.uint8)]))
 # ---- routes on the mapped network; tiles cut every road, so ends within a few metres are joined
 G=collections.defaultdict(list);nodes={};grid=collections.defaultdict(list)
 def node(x,z):
@@ -131,6 +130,18 @@ for p,w,a in S:
     if L<30 or max(abs(v) for q in p for v in q)>6050: continue
     meta['bridges'].append([w,a,None,None]+[round(v,1) for q in p for v in q])
 print('bridges',len(meta['bridges']),[round(math.dist(b[4:6],b[-2:])) for b in meta['bridges']][:14])
+# banks run close to the paths: give every route dry ground, but keep the water under real crossings
+g6=lambda x,z:(int(np.clip((z+S0/2)/6,0,N-1)),int(np.clip((x+S0/2)/6,0,N-1)))
+for r in meta['routes'][nm].values():
+    q=[(u[0]+(v[0]-u[0])*i/m,u[1]+(v[1]-u[1])*i/m) for u,v in zip(r,r[1:]) for m in[max(1,int(math.dist(u,v)/4))] for i in range(m)];run=[]
+    for p in q+[None]:
+        if p and wt[g6(*p)]>.2: run.append(p);continue
+        if run and len(run)*4<60:
+            for x,z in run: i,j=g6(x,z);wt[max(0,i-2):i+3,max(0,j-2):j+3]=0
+        run=[]
+for m in R_['marks']:
+    if m[0]=='basalt': i,j=g6(X(m[2]),Z(m[1]));pav[i-11:i+12,j-11:j+12]=1;fo[i-11:i+12,j-11:j+12]=0;dry[:]=np.maximum(dry,pav)
+save('near_a',np.dstack([u8(fo),u8(ro*dry),u8(wt),u8(road)]));save('near_b',np.dstack([u8(bl(built,1)),np.full((N,N),255,np.uint8),fld,u8(pav*dry)]))
 meta['peaks']=[[a,e,round(X(lo)),round(Z(la))] for a,e,la,lo in R_['peaks']]+[[a,0,round(X(lo)),round(Z(la)),u] for a,la,lo,u in R_['sights']]
 meta['marks']=[[m[0],round(X(m[2]),1),round(Z(m[1]),1),m[3]]+([round(X(m[5]),1),round(Z(m[4]),1)] if len(m)>4 else []) for m in R_['marks']]
 a,b,u,c,d,h=R_['view'];meta['view']=[round(X(b)),u,round(Z(a)),round(X(d)),h,round(Z(c))];meta.update(buildings=B,bs=8,town=1,lake=-999)

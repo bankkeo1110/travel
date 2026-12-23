@@ -10,6 +10,8 @@ const dry = (x, z, y) => !isWater(x, z) || floorAt(x, z, y) > heightAt(x, z) + .
 export class Route {                                  // a real path from the map, walked by distance
   constructor(p) { this.p = p; this.s = [0]; for (let i = 1; i < p.length; i++) this.s.push(this.s[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); this.len = this.s.at(-1); }
   at(d) { d = clamp(d, 0, this.len); let a = 0, b = this.s.length - 1; while (b - a > 1) { const m = a + b >> 1; if (this.s[m] <= d) a = m; else b = m; } const t = (d - this.s[a]) / (this.s[b] - this.s[a] || 1); return [lerp(this.p[a][0], this.p[b][0], t), lerp(this.p[a][1], this.p[b][1], t)]; }
+  // progress along the route only ever grows, so a road that crosses itself is not ridden in circles
+  follow(d, x, z) { let b = d, m = 1e18; for (let e = d; e <= Math.min(this.len, d + 40); e += 1) { const [a, c] = this.at(e), q = (a - x) ** 2 + (c - z) ** 2; if (q < m) { m = q; b = e; } } return b; }
   nearest(x, z) { let k = 0, m = 1e18; this.p.forEach(([a, b], i) => { const d = (a - x) ** 2 + (b - z) ** 2; if (d < m) { m = d; k = i; } }); return this.s[k]; }
 }
 
@@ -22,7 +24,7 @@ export class Walk {
   update(s, i, dt) {
     s.yaw += i.lx; s.pitch = clamp(s.pitch - i.ly, -1.45, 1.4);
     let f = i.y, r = i.x, m = Math.hypot(f, r), top = i.fast ? 7.5 : 3; 
-    if (s.auto) { if (m > .15) s.auto = false; else { this.d = this.d || this.route.nearest(s.pos.x, s.pos.z); this.d += dt * 1.9; if (this.d >= this.route.len) { this.d = 0; s.auto = false; } const [x, z] = this.route.at(this.d), [a, b] = this.route.at(this.d + 14); const k = 1 - Math.exp(-dt * 2.2); s.pos.x += (x - s.pos.x) * k; s.pos.z += (z - s.pos.z) * k; const want = Math.atan2(a - x, -(b - z)); this.off = i.lx ? wrap(s.yaw - want) : (this.off ?? wrap(s.yaw - want)) * Math.exp(-dt * .25); s.yaw = want + this.off * 1; this.yw = this.yw === undefined ? s.yaw : this.yw + wrap(s.yaw - this.yw) * (1 - Math.exp(-dt * 1.4)); if (i.lx) this.yw = s.yaw; s.yaw = this.yw; s.v = damp(s.v, 1.9, 4, dt); } }
+    if (s.auto) { if (m > .15) s.auto = false; else { this.d = this.d || this.route.nearest(s.pos.x, s.pos.z); this.d += dt * 1.9; if (this.d >= this.route.len) { this.d = this.route.len; s.auto = false; } const [x, z] = this.route.at(this.d), [a, b] = this.route.at(this.d + 14); const k = 1 - Math.exp(-dt * 2.2); s.pos.x += (x - s.pos.x) * k; s.pos.z += (z - s.pos.z) * k; const want = Math.atan2(a - x, -(b - z)); this.off = i.lx ? wrap(s.yaw - want) : (this.off ?? wrap(s.yaw - want)) * Math.exp(-dt * .25); s.yaw = want + this.off * 1; this.yw = this.yw === undefined ? s.yaw : this.yw + wrap(s.yaw - this.yw) * (1 - Math.exp(-dt * 1.4)); if (i.lx) this.yw = s.yaw; s.yaw = this.yw; s.v = damp(s.v, 1.9, 4, dt); } }
     if (!s.auto) { this.d = 0; this.off = this.yw = undefined; if (m > 1) { f /= m; r /= m; m = 1; } const a = s.yaw + Math.atan2(r, f), g = m > .05 ? slopeAt(s.pos.x, s.pos.z, a, 1.5, this.y) : 0; s.v = damp(s.v, m > .05 ? top * m * (g > 1.35 ? 0 : clamp(1 - g * .55, .25, 1.15)) : 0, 7, dt); const x = s.pos.x + Math.sin(a) * s.v * dt * (m > .05), z = s.pos.z - Math.cos(a) * s.v * dt * (m > .05); if (dry(x, z, this.y)) { s.pos.x = x; s.pos.z = z; } }
     const h = floorAt(s.pos.x, s.pos.z, this.y); this.y = h < this.y - .4 ? Math.max(h, this.y - 14 * dt) : damp(this.y, h, 14, dt); s.pos.y = this.y; const L = .45 + .24 * s.v, b = s.calm ? 0 : Math.min(1, s.v / 3); this.bob += s.v * dt * Math.PI / L;
     const go = !s.auto && m > .05 ? s.yaw + Math.atan2(r, f) : s.auto ? s.yaw - (this.off || 0) : this.face; this.face += wrap(go - this.face) * (1 - Math.exp(-dt * 7)); s.step = this.man.update(s.pos, this.face, s.v, dt); this.man.show(!s.cockpit);
@@ -33,14 +35,15 @@ export class Walk {
 
 export class Ride {
   constructor(bike, rider, c) { this.bike = bike; this.rider = rider; this.c = c; this.route = new Route(c.routes.bike); this.fov = 68; this.hint = { keys: 'W đạp · S phanh · A D lái · Shift nước rút · kéo chuột để nhìn', touch: 'Cần trái: đạp, phanh, lái · vuốt để nhìn' }; this.autoName = c.ride.auto; }
-  start(s) { const [x, z] = this.route.at(this.c.ride.d0 ?? 4), [a, b] = this.route.at((this.c.ride.d0 ?? 4) + 16); s.pos.set(x, floorAt(x, z), z); s.yaw = Math.atan2(a - x, -(b - z)); s.pitch = 0; s.v = 0; s.look = 0; this.st = 0; this.y = s.pos.y; this.sl = 0; this.roll = 0; this.n = 0; }
+  start(s) { const [x, z] = this.route.at(this.c.ride.d0 ?? 4), [a, b] = this.route.at((this.c.ride.d0 ?? 4) + 16); s.pos.set(x, floorAt(x, z), z); s.yaw = Math.atan2(a - x, -(b - z)); s.pitch = 0; s.v = 0; s.look = 0; this.st = 0; this.y = s.pos.y; this.sl = 0; this.roll = 0; this.n = 0; this.d = this.c.ride.d0 ?? 4; }
   update(s, i, dt) {
     s.look = clamp(s.look + i.lx, -2.4, 2.4); s.pitch = clamp(s.pitch - i.ly, -.9, .9); if (!i.drag) { s.look *= Math.exp(-dt * .9); s.pitch *= Math.exp(-dt * .7); }
     let steer = i.x, go = i.y; const g = slopeAt(s.pos.x, s.pos.z, s.yaw, 1.2, this.y);
     if (s.auto) {
       if (Math.abs(i.x) + Math.abs(i.y) > .15) s.auto = false;
-      else { const d = this.route.nearest(s.pos.x, s.pos.z); if (d > this.route.len - 8) { s.auto = false; } const [a, b] = this.route.at(d + 5 + s.v * .9), [p, q] = this.route.at(d + 14 + s.v * 2.4), w = Math.atan2(a - s.pos.x, -(b - s.pos.z)), w2 = Math.atan2(p - a, -(q - b)), e = wrap(w - s.yaw); steer = clamp(e * 2.4, -1, 1); const want = clamp(11 - Math.abs(wrap(w2 - w)) * 9 - Math.abs(e) * 5, 2.4, 11); go = clamp((want - s.v) * .8, -1, 1); }
+      else { const d = this.d = this.route.follow(this.d ?? this.route.nearest(s.pos.x, s.pos.z), s.pos.x, s.pos.z); if (d > this.route.len - 8) { s.auto = false; } const [a, b] = this.route.at(d + 5 + s.v * .9), [p, q] = this.route.at(d + 14 + s.v * 2.4), w = Math.atan2(a - s.pos.x, -(b - s.pos.z)), w2 = Math.atan2(p - a, -(q - b)), e = wrap(w - s.yaw); steer = clamp(e * 2.4, -1, 1); const want = clamp(11 - Math.abs(wrap(w2 - w)) * 9 - Math.abs(e) * 5, 2.4, 11); go = clamp((want - s.v) * .8, -1, 1); }
     }
+    if (!s.auto) this.d = null;
     const pw = go > 0 ? go * (i.fast ? 3.6 : 2.3) / (1 + s.v * .14) : 0, br = go < 0 ? -go * 6.5 : 0;
     s.v = clamp(s.v + (pw - 9.8 * g / Math.hypot(1, g) * .8 - .12 - .0085 * s.v * s.v) * dt, -0, 21); s.v = Math.max(0, s.v - br * dt);
     this.st = damp(this.st, steer, 6, dt); const turn = this.st * clamp(s.v, 0, 5) * .42 / (1 + s.v * .055); s.yaw += turn * dt;
