@@ -41,7 +41,7 @@ bool place(vec2 cell, out vec3 P, out float S, out vec3 h){
   if (h.z >= .94 || unseen(p, 40.) || inside(uW1, p, 100.) < 1.) return false;
   bool nr = inside(uW0, p, 250.) > .5; vec4 m = nr ? textureLod(uMa,vec3((p-uW0.xy)/uW0.z,0.), 0.) : textureLod(uMa,vec3((p-uW1.xy)/uW1.z,1.), 0.);
   if (m.b > .2) return false; float f = smoothstep(.25, .7, m.r); if (uWild > .5) { vec4 q = photo(p, vec2(12.,0.), vec2(0.,12.)); f = mix(f, smoothstep(.085,.045,dot(q.rgb,vec3(.3,.6,.1))) * smoothstep(.95,1.15,q.g/max(q.b,.001)) * smoothstep(.98,1.12,q.g/max(q.r,.001)), q.a); } float k = hash(cell*1.7+3.1);
-  float y = nr ? hCub(uH0, uW0, p) : hLin(uH1, uW1, p); P.y = y - dot(p,p)*6.7e-8 - .15; if (uWild > .5 && y < 1.5) return false;
+  float y = nr ? hCub(uH0, uW0, p) : hLin(uH1, uW1, p); P.y = y - dot(p,p)*6.7e-8 - .15; if (uWild > .9 && y < 1.5) return false;
   float lone = .010*(1.-m.g)*smoothstep(1980.,1700.,alp(y)); if (h.z >= max(f*.94*smoothstep(2060.,1880.,alp(y)), lone)) return false;
   if (nr) { vec2 u = (p-uW0.xy)/uW0.z; if (m.a*25.5 < 3.2 || textureLod(uP0,u,0.).r*12.75 < 1.9 || textureLod(uMb,vec3(u,0.),0.).r > .06) return false; }
   S = mix(12., 27., k*k*.6+h.x*.4) * mix(1., .42, smoothstep(1500., 1980., alp(y))); return true;
@@ -108,7 +108,7 @@ export class Flora {
     const common = sp => /* glsl */`attribute vec2 aC; uniform vec2 uB; uniform float uR;
       bool spot(out vec3 P, out vec3 h, out float k){ vec2 cell = uB+aC; h = hash3(cell+5.7); vec2 p = (cell+h.xy)*${sp}; P = vec3(p.x,0.,p.y); k = 0.; float d = distance(p,uCam.xz); if (d > uR || unseen(p, 3.) || inside(uW0,p,60.) < 1.) return false;
         vec2 u = (p-uW0.xy)/uW0.z; vec4 m = textureLod(uMa,vec3(u,0.),0.); float tr = textureLod(uP0,u,0.).r*12.75; vec2 sl = textureLod(uN0,u,0.).rg;
-        if (m.b > .2 || m.a*25.5 < 3.4) return false; vec4 bt = textureLod(uMb,vec3(u,0.),0.); if (bt.r > .10 || bt.a > .3) return false;
+        if (m.b > .2 || m.a*25.5 < 3.4) return false; vec4 bt = textureLod(uMb,vec3(u,0.),0.); if (bt.r > .10 || bt.a > .3 || bt.b > .045 && bt.b < .065) return false;
         k = (1.-smoothstep(uR*.55,uR,d))*smoothstep(.75,1.7,tr+(h.z-.5)*.7)*(1.-.75*smoothstep(.45,.8,m.g))*(1.-.65*smoothstep(.4,.8,m.r))*(1.-smoothstep(.75,1.3,length(sl)));
         P.y = groundNear(p); k *= 1.-snowAt(P,vec3(0.,1.,0.)); return k > .04; }`;
     this.gu = { uB: { value: new THREE.Vector2() }, uR: { value: 24 } };

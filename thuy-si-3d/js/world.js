@@ -73,13 +73,22 @@ export async function loadSurfaces() {
   for (const [u, l] of Object.entries(tex)) U[u].value = arrayTex(l.map(k => { c2.drawImage(pics[k], 0, 0, S, S); return c2.getImageData(0, 0, S, S).data; }), S, 4, { repeat: true, srgb: u === 'uCol' });
 }
 // terrain, masks and objects of one region; replaces whatever region was loaded before
+// the 30 m heights of Vietnam include the roofs: under dense building, use the lowest ground around instead
+function street(h, b) {
+  const n = 2048, m = 256, lo = new Float32Array(m * m).fill(1e9), w = new Float32Array(m * m); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = (j >> 3) * m + (i >> 3), o = j * n + i; if (h[o] < lo[k]) lo[k] = h[o]; w[k] += b[o * 4] / 16320; }
+  const pass = (a, r, f) => { for (const [s, t] of [[1, m], [m, 1]]) { const c = a.slice(); for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) { let v = f === 'min' ? 1e9 : 0; for (let d = -r; d <= r; d++) { const q = c[Math.max(0, Math.min(m - 1, x + d)) * s + y * t]; v = f === 'min' ? Math.min(v, q) : v + q / (2 * r + 1); } a[x * s + y * t] = v; } } };
+  pass(lo, 2, 'min'); pass(lo, 2); pass(lo, 1); pass(w, 2);
+  const at = (a, x, y) => { const u = Math.max(0, Math.min(m - 1.001, x / 8 - .44)), v = Math.max(0, Math.min(m - 1.001, y / 8 - .44)), i = u | 0, j = v | 0, f = u - i, g = v - j, k = j * m + i; return (a[k] * (1 - f) + a[k + 1] * f) * (1 - g) + (a[k + m] * (1 - f) + a[k + m + 1] * f) * g; };
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = Math.min(1, at(w, i, j) * 7); if (k > .01) { const o = j * n + i, g = at(lo, i, j) + .6; if (g < h[o]) h[o] += (g - h[o]) * k * Math.max(0, Math.min(1, (34 - h[o] + g) / 14)); } }
+}
 export async function loadRegion(loc, progress) {
   const names = ['near_h','mid_h','far_h','near_a','near_b','near_p','mid_a','mid_b','far_a'].map(n => `data/${loc}/${n}.png`);
   const [meta, ...bufs] = await fetchAll([[`data/${loc}/meta.json`, 'json'], ...names.map(n => [n, 'arrayBuffer'])], progress);
   const px = []; for (const b of bufs) px.push(await png(b));
   for (const k of ['uH0', 'uH1', 'uH2', 'uN0', 'uN1', 'uN2', 'uMa', 'uMb', 'uP0', 'uM2']) U[k].value?.dispose();
-  W.meta = meta; W.set = loc; W.lake = U.uLake.value = meta.lake ?? 558; W.decks = []; U.uBio.value.set(...meta.bio || [1, 0, 4300]); U.uTint.value.set(...meta.tint || [1, 1, 1]); U.uLeafy.value = meta.leafy || 0; U.uWild.value = +!!meta.bio; const hs = meta.hs || 10;
+  W.meta = meta; W.set = loc; W.lake = U.uLake.value = meta.lake ?? 558; W.decks = []; U.uBio.value.set(...meta.bio || [1, 0, 4300]); U.uTint.value.set(...meta.tint || [1, 1, 1]); U.uLeafy.value = meta.leafy || 0; U.uWild.value = meta.town ? .75 : +!!meta.bio;   /* 1: nothing mapped, .75: mapped, but trees follow the photograph */ const hs = meta.hs || 10;
   const fine = await Promise.all([heights(meta, meta.win.near, 2048, 13), heights(meta, meta.win.mid, 2048, 11)].map(q => q.catch(() => null)));   // real detail where the network allows it
+  if (meta.town && fine[0]) street(fine[0], px[4].data);
   ['near', 'mid', 'far'].forEach((k, i) => {
     const { data, w } = px[i], n = fine[i] ? 2048 : w, h = fine[i] || new Float32Array(n * n); W.n[i] = n; if (!fine[i]) for (let j = 0; j < h.length; j++) h[j] = (data[j * 2] << 8 | data[j * 2 + 1]) / hs;
     W.H[i] = h; W.win[i] = meta.win[k]; U['uW' + i].value.set(...meta.win[k]);
@@ -177,7 +186,7 @@ void main(){
     m.forest = mix(m.forest, smoothstep(.35,.6, a.r*.6+b.g*.4+s*.8) * smoothstep(1850.,1650.,alp(P.y)) * smoothstep(.01,.05,s), z);
     m.rock = mix(m.rock, max(smoothstep(.28,.42,s+(b.r-.5)*.2), smoothstep(2250.,2700.,alp(P.y)+(b.r-.5)*600.)), z); }
   vec4 ph = photo(p, gX.xz, gY.xz); if (uPg.x > 1.) ph.a *= 1. - .92*smoothstep(2350.,2900.,alp(P.y)); vec3 rkD = vec3(1.); gDeep = mix(vec3(.006,.052,.062), ph.rgb*.55, ph.a*.7);
-  m.water *= smoothstep(.45,.2,length(sl)); if (uWild > .5 && P.y + dot(p,p)*6.7e-8 < .35 && length(sl) < .06) m.water = 1.;
+  m.water *= smoothstep(.45,.2,length(sl)); if (uWild > .9 && P.y + dot(p,p)*6.7e-8 < .35 && length(sl) < .06) m.water = 1.;
   c = mix(vec4(.5), (c-.5)*1.45+.5, 1.-.75*smoothstep(3000.,14000.,d));
   float near = 1. - smoothstep(60., 260., d), mid_ = 1. - smoothstep(400., 2600., d);
 
@@ -187,7 +196,8 @@ void main(){
   vec3 alb = gt * mix(vec3(1.), mix(det, mead, smoothstep(.35,.7,c.g)*.75), mid_*.8);
   alb *= .82 + .36*b.g; alb = mix(alb, vec3(.040,.066,.017)*(.7+.6*f.g), smoothstep(.60,.76,b.a*.5+c.g*.5)*.5);   // dwarf shrubs
   alb = mix(alb, vec3(.21,.16,.085)*(.6+.8*f.g), smoothstep(.80,.95,c.a*.5+f.r*.5)*.5);
-  if (m.field > .05) {                                 // every field its own crop: hay, maize, stubble, ploughed earth
+  if (m.field > .045 && m.field < .065) { alb = vec3(.50,.425,.31)*(.82+.32*c.g); }            // sand
+  else if (m.field > .05) {                                 // every field its own crop: hay, maize, stubble, ploughed earth
     float k = floor(m.field*250.+.5), r1 = fract(k*.6180), r2 = fract(k*.3819); vec3 crop = r1 < .42 ? vec3(.10,.17,.028) : r1 < .62 ? vec3(.052,.105,.018) : r1 < .84 ? vec3(.30,.225,.085) : vec3(.125,.080,.047);
     float row = .5+.5*sin(dot(p, vec2(cos(r2*6.28),sin(r2*6.28)))*2.1); alb = mix(alb, crop*(.78+.44*c.g)*(1.-.16*row*mid_), smoothstep(.05,.16,m.field)*.88); }
   float rough = 1.; vec2 dn = (texture(uNor,vec3(p/2.3,0.)).rg - .5) * 1.1 * near;

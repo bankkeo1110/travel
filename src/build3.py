@@ -112,7 +112,7 @@ def route(pts,steep):
         while r[-1]!=a: r.append(pv[r[-1]])
         out+=r[::-1][1 if out else 0:]
     p=np.float32([(x*24-6144+12,y*24-6144+12) for y,x in out]);t=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))];u=np.arange(0,t[-1],10.);q=np.stack([nd.gaussian_filter1d(np.interp(u,t,p[:,i]),3.5,mode='nearest') for i in(0,1)],1);return [(round(float(a),1),round(float(b),1)) for a,b in q]
-hat=lambda x,z:float(h[int(np.clip((z+6144)/12,0,n-1)),int(np.clip((x+6144)/12,0,n-1))]);R={k:route(g[k],.35 if k=='walk' else .22) for k in('walk','bike')}
+hat=lambda x,z:float(h[int(np.clip((z+6144)/12,0,n-1)),int(np.clip((x+6144)/12,0,n-1))]);R={k:route(g[k],.35 if k=='walk' else .22) for k in('walk','bike')} if 'walk' in g else dict.fromkeys(('walk','bike'),[(0,0),(10,0)])   # vnbake.py brings mapped routes
 for k,r_ in R.items(): e=[hat(*q) for q in r_];print('\n  route',k,round(sum(math.dist(a,b) for a,b in zip(r_,r_[1:]))),'m',round(e[0]),'->',round(e[-1]),'range',round(min(e)),round(max(e)),end='')
 sdf=ctypes.CDLL('/home/claude/src/sdf.so')
 def dist(rs,m,mx): S=np.ascontiguousarray([[(v+6144)*m/12288 for v in(*a,*b)] for r in rs for a,b in zip(r,r[1:])],np.float32);d=np.full((m,m),1e9,np.float32);sdf.sdf(d.ctypes.data_as(P),m,ctypes.c_float(12288/m),S.ctypes.data_as(P),len(S),ctypes.c_float(mx));return np.clip(np.sqrt(d)*12288/m/mx,0,1)

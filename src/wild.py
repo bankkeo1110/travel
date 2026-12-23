@@ -56,4 +56,9 @@ W={
    walk=[(20.7146,-156.2502),(20.7130,-156.2350),(20.7190,-156.2200)],bike=[(20.7120,-156.2560),(20.7300,-156.2600),(20.7500,-156.2500)]),
  'queenstown':dict(view=(-45.013, 168.642, 120, -45.054, 168.81, 1300),o=(-45.030,168.700),tree=950,snow=2400,wood=.4,wall=.7,rough=1,tint=(1.3,1.05,.7),leafy=1,peaks=[('Double Cone',2319,-45.0540,168.8100),('Ben Lomond',1748,-45.0093,168.6150),('Cecil Peak',1978,-45.1020,168.6360)],
    walk=[(-45.0260,168.6530),(-45.0200,168.6400),(-45.0120,168.6300)],bike=[(-45.0290,168.6700),(-45.0200,168.7100),(-45.0180,168.7350)]),
+ # Vietnam: build3.py lays the coarse base, vnbake.py paints the mapped cover, roads, buildings and landmarks over it
+ 'danang':dict(leafy=1,o=(16.056,108.235),tree=3300,snow=6000,wood=.5,wall=0,rough=.3,sea=1,tint=(1,1.05,.9),peaks=[]),
+ 'hue':dict(leafy=1,o=(16.465,107.575),tree=3300,snow=6000,wood=.3,wall=0,rough=.3,tint=(1,1.05,.9),peaks=[]),
+ 'phongnha':dict(leafy=1,o=(17.590,106.285),tree=3300,snow=6000,wood=1,wall=.8,rough=1,tint=(1,1.05,.9),peaks=[]),
+ 'phuyen':dict(leafy=1,o=(13.325,109.270),tree=3300,snow=6000,wood=.3,wall=.2,rough=.5,sea=1,tint=(1.1,1,.8),peaks=[]),
 }

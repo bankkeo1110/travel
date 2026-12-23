@@ -5,6 +5,7 @@ import { Flora } from './flora.js';
 import { buildings, bridges, landmarks, falls, Train, Cableway, Bike, Plane, Precip } from './things.js';
 import { Walk, Ride, Fly } from './modes.js';
 import { Sound } from './sound.js';
+import { Person, Rider } from './people.js';
 import { Photo, credit } from './photo.js';
 import { t, lang, setLang, paintText } from './i18n.js';
 
@@ -33,6 +34,15 @@ const PLACES = [
   { id: 'wengen', set: 'lauterbrunnen', name: 'Wengen', sub: '1.274 m · hiên nắng trên thung lũng Lauterbrunnen', sea: [840, 1180], menu: [[46.6115, 7.9205, 1480], [46.5930, 7.9170, 1240]],
     walk: { to: 'Đi về phía Wengwald ngắm Jungfrau' }, ride: { to: 'Đổ dốc xuống Lauterbrunnen', auto: 'Tự lái xuống Lauterbrunnen' },
     fly: { to: 'Lauberhorn, Eiger và thác Staubbach', km: 17, start: [46.6200, 7.9080, 1750, 160], wp: [[46.6000, 7.9150, 1550], [46.5870, 7.9080, 1250], [46.5700, 7.9150, 1900], [46.5850, 7.9500, 2700], [46.5950, 7.9750, 2900], [46.6150, 7.9500, 2700], [46.6200, 7.9150, 1800]] } },
+  // Vietnam: src/vnbake.py; heights come only while the page runs
+  { id: 'danang', set: 'danang', area: 'vietnam', name: 'Đà Nẵng', sub: '7 m · thành phố bên sông Hàn và biển Mỹ Khê', walk: { to: 'Qua Cầu Rồng ra biển Mỹ Khê' }, ride: { to: 'Ven biển Sơn Trà tới chùa Linh Ứng', auto: 'Tự lái tới chùa Linh Ứng' },
+    fly: { to: 'Sông Hàn, Sơn Trà và Mỹ Khê', km: 24, start: [16.0350, 108.2290, 420, 0], wp: [[16.0600, 108.2285, 260], [16.0950, 108.2230, 380], [16.1150, 108.2500, 560], [16.1040, 108.2830, 330], [16.0750, 108.2600, 240], [16.0350, 108.2560, 280], [16.0150, 108.2400, 380], [16.0380, 108.2260, 330]] } },
+  { id: 'hue', set: 'hue', area: 'vietnam', name: 'Huế', sub: '5 m · kinh thành cổ bên sông Hương', walk: { to: 'Từ Đại Nội tới cầu Trường Tiền' }, ride: { to: 'Dọc sông Hương tới chùa Thiên Mụ', auto: 'Tự lái tới chùa Thiên Mụ' },
+    fly: { to: 'Kinh thành, sông Hương và Thiên Mụ', km: 18, start: [16.4500, 107.5500, 350, 60], wp: [[16.4660, 107.5760, 240], [16.4760, 107.5900, 280], [16.4900, 107.5720, 350], [16.4700, 107.5600, 300], [16.4540, 107.5470, 230], [16.4380, 107.5650, 320], [16.4480, 107.5950, 330], [16.4640, 107.5930, 260]] } },
+  { id: 'phongnha', set: 'phongnha', area: 'vietnam', name: 'Phong Nha', sub: '10 m · núi đá vôi và sông Son, Quảng Bình', walk: { to: 'Men sông Son dưới núi đá vôi' }, ride: { to: 'Qua làng Phong Nha', auto: 'Tự lái qua làng' },
+    fly: { to: 'Dọc sông Son và rừng Kẻ Bàng', km: 22, start: [17.6300, 106.3300, 420, 230], wp: [[17.6080, 106.3050, 300], [17.5920, 106.2860, 330], [17.5750, 106.2800, 520], [17.5500, 106.2600, 750], [17.5450, 106.3000, 800], [17.5800, 106.3120, 520], [17.6150, 106.3300, 380]] } },
+  { id: 'phuyen', set: 'phuyen', area: 'vietnam', name: 'Phú Yên', sub: '0 m · Gành Đá Đĩa và đầm Ô Loan', walk: { to: 'Ra Gành Đá Đĩa' }, ride: { to: 'Ven biển An Hải', auto: 'Tự lái ven biển' },
+    fly: { to: 'Gành Đá Đĩa, An Hải và Ô Loan', km: 21, start: [13.3350, 109.3100, 320, 300], wp: [[13.3530, 109.2960, 170], [13.3700, 109.2700, 300], [13.3450, 109.2500, 330], [13.3100, 109.2600, 300], [13.2850, 109.2800, 280], [13.3100, 109.3000, 220], [13.3400, 109.3020, 190]] } },
   // wild places: heights are real, cover and routes are modelled (src/wild.py, src/build3.py); flight and opening view follow from the terrain
   ...[['dolomites', 'europe', 'Dolomites', '1.850 m · đồng cỏ Alpe di Siusi dưới núi Sassolungo, Ý', 'Băng đồng cỏ tới chân Sassolungo', 'Vòng qua cao nguyên', 'Quanh Sassolungo và Sciliar'],
     ['geiranger', 'europe', 'Geirangerfjord', '0 m · vịnh hẹp UNESCO của Na Uy', 'Leo lên vách nhìn xuống vịnh', 'Đổ dốc xuống vịnh', 'Dọc vịnh giữa hai vách đá'],
@@ -64,7 +74,7 @@ const PLACES = [
     ['aoraki', 'oceania', 'Aoraki / Mount Cook', '3.724 m · đỉnh cao nhất New Zealand', 'Thung lũng Hooker', 'Dọc thung lũng Tasman', 'Quanh Aoraki và sông băng Tasman'],
   ].map(([id, area, name, sub, walk, ride, fly]) => ({ id, set: id, area, name, sub, walk: { to: walk }, ride: { to: ride, auto: 'Tự lái theo lộ trình' }, fly: { to: fly } })),
 ];
-const AREAS = { swiss: 'Thụy Sĩ', europe: 'Châu Âu', africa: 'Châu Phi', asia: 'Châu Á', america: 'Châu Mỹ', oceania: 'Châu Đại Dương' };
+const AREAS = { vietnam: 'Việt Nam', swiss: 'Thụy Sĩ', europe: 'Châu Âu', africa: 'Châu Phi', asia: 'Châu Á', america: 'Châu Mỹ', oceania: 'Châu Đại Dương' };
 const WEATHER = {
   sun:   { name: 'Nắng đẹp',   base: 3050, top: 4000, cov: .46, den: 1,   over: 0,   haze: 3.5e-6, fog: 0,      snow: 0, wet: 0, fall: 0, flake: 0, wind: 1 },
   cloud: { name: 'Có mây',     base: 2550, top: 3900, cov: .62, den: 1,   over: .25, haze: 9e-6,   fog: 0,      snow: 0, wet: 0, fall: 0, flake: 0, wind: 1.3 },
@@ -88,9 +98,9 @@ async function boot() {
   const scene = new THREE.Scene(), shadow = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, .1, 1e5), sky = new Sky(R), terrain = new Terrain(); scene.add(terrain.mesh);
   sky.dome.q.renderOrder = 99; scene.add(sky.dome.q);
   const flora = new Flora(R, scene, shadow); bar(.7); await tick();
-  const photo = new Photo(R), bike = new Bike(scene), plane = new Plane(scene, shadow);
-  world = { photo, scene, shadow, cam, sky, terrain, flora, bike, plane, rain: new Precip(scene), clouds: new Clouds(), post: new Post(), sunShadow: new SunShadow(), sound: new Sound(), ortho: new THREE.OrthographicCamera(-90, 90, 90, -90, 1, 700), frustum: new THREE.Frustum(), t: 0 };
-  bike.show(false); plane.show(false); ui(); furnish(); setPlace(place); quality(guess(gpu(), matchMedia('(pointer:coarse)').matches, navigator.deviceMemory, navigator.hardwareConcurrency)); paintUi(); addEventListener('resize', resize); 
+  const photo = new Photo(R), bike = new Bike(scene), rider = new Rider(scene), man = new Person(scene, shadow), plane = new Plane(scene, shadow);
+  world = { photo, rider, man, scene, shadow, cam, sky, terrain, flora, bike, plane, rain: new Precip(scene), clouds: new Clouds(), post: new Post(), sunShadow: new SunShadow(), sound: new Sound(), ortho: new THREE.OrthographicCamera(-90, 90, 90, -90, 1, 700), frustum: new THREE.Frustum(), t: 0 };
+  bike.show(false); rider.show(false); man.show(false); plane.show(false); ui(); furnish(); setPlace(place); quality(guess(gpu(), matchMedia('(pointer:coarse)').matches, navigator.deviceMemory, navigator.hardwareConcurrency)); paintUi(); addEventListener('resize', resize); 
   $('#load p').textContent = t('Đang chuẩn bị ánh sáng và chất liệu cho card đồ họa');
   const one = (src, target) => src.children.flatMap(m => m.isGroup ? m.children.filter((c, i, l) => l.findIndex(q => q.material === c.material) === i) : [m]).map(m => [m, cam, target]), o = world, tot = p => $('#bar').style.setProperty('--p', .7 + p * .28);
   await warm(R, [...one(scene, o.rt), ...one(shadow, o.smap), sky.table.job(sky.lut), ...o.sunShadow.p.map((p, i) => p.job(o.sunShadow.t[i])), o.clouds.pass.job(o.clouds.t), o.post.down.job(o.post.b[0]), o.post.blur.job(o.post.b[1]), o.post.out.job(null)], tot);
@@ -116,7 +126,7 @@ const nice = m => `${num(+(m / 1000).toFixed(1))} km`;
 function setPlace(p) {
   const m = W.meta, xz = ([la, lo]) => [(lo - m.lon) * m.kx, -(la - m.lat) * m.kz], P3 = q => { const [x, z] = xz(q); return [x, q[2], z]; }, c = { ...p, routes: m.routes?.[p.id] || { walk: m.walk, bike: m.bike }, fly: p.fly.wp ? { ...p.fly, start: [...P3(p.fly.start), p.fly.start[3]], wp: p.fly.wp.map(P3) } : tour() };
   const h = Float32Array.from({ length: 4096 }, (_, i) => W.H[0][i * (W.H[0].length >> 12) + 7]).sort(), q = k => h[k * 4095 | 0]; st.sea = p.sea || [q(.02) + 60, Math.max(q(.02) + 300, q(.35))]; st.lift = p.area ? clamp(q(.5) + 2200 - 3050, -400, 4600) : 0;
-  st.place = p; world.modes = { walk: new Walk(c), ride: new Ride(world.bike, c), fly: new Fly(world.plane, c) }; world.view = p.menu ? p.menu.map(q => new THREE.Vector3(...P3(q))) : p.area && overlook(c.routes.walk); st.km = p.fly.km || Math.round(c.fly.km); st.area = p.area || 'swiss';
+  st.place = p; world.modes = { walk: new Walk(world.man, c), ride: new Ride(world.bike, world.rider, c), fly: new Fly(world.plane, c) }; world.view = p.menu ? p.menu.map(q => new THREE.Vector3(...P3(q))) : p.area && overlook(c.routes.walk); st.km = p.fly.km || Math.round(c.fly.km); st.area = p.area || 'swiss';
   placeText(); paintUi();
 }
 // a round trip over the terrain for places without a planned flight
@@ -215,15 +225,15 @@ addEventListener('keydown', e => { if (e.target.matches('input') && /Arrow/.test
 addEventListener('keyup', e => K.delete(e.code)); addEventListener('blur', () => K.clear());
 
 /* ---------- interface ---------- */
-function play(m) { if (busy) return; const first = st.mode === 'menu'; st.mode = m; s.auto = first || st.auto && m !== 'menu'; st.auto = s.auto; s.vel.set(0, 0, 0); world.modes[m].start(s); world.bike.show(m === 'ride'); world.plane.show(m === 'fly'); world.sound.start(); document.body.classList.add('play'); document.body.dataset.mode = m; hintShow(); paintUi(); canvas.focus(); link(); }
-function menu() { st.mode = 'menu'; world.bike.show(false); world.plane.show(false); document.body.classList.remove('play'); paintUi(); link(); }
+function play(m) { if (busy) return; const first = st.mode === 'menu'; st.mode = m; s.auto = first || st.auto && m !== 'menu'; st.auto = s.auto; s.vel.set(0, 0, 0); world.modes[m].start(s); world.bike.show(m === 'ride'); world.rider.show(m === 'ride'); world.man.show(m === 'walk' && !s.cockpit); world.plane.show(m === 'fly'); world.sound.start(); document.body.classList.add('play'); document.body.dataset.mode = m; hintShow(); paintUi(); canvas.focus(); link(); }
+function menu() { st.mode = 'menu'; world.bike.show(false); world.rider.show(false); world.man.show(false); world.plane.show(false); document.body.classList.remove('play'); paintUi(); link(); }
 function auto() { s.auto = !s.auto; st.auto = s.auto; paintUi(); canvas.focus(); }
 function hide() { document.body.classList.toggle('bare'); }
 function mute() { const on = world.sound.toggle(); $('#mute').setAttribute('aria-pressed', !on); }
 function setWeather(k, snap) { st.weather = k; if (snap) w = { ...WEATHER[k] }; paintUi(); link(); }
 function setHour(h) { st.hour = +h; $('#hour').value = h; $('#clock').textContent = `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round(h % 1 * 60) % 60).padStart(2, '0')}`; $('#hour').setAttribute('aria-valuetext', $('#clock').textContent); }
 let ht; function hintShow() { const h = world.modes[st.mode].hint, e = $('#hint'); e.textContent = matchMedia('(pointer:coarse)').matches ? t(h.touch) : t(h.keys); e.classList.add('on'); clearTimeout(ht); ht = setTimeout(() => e.classList.remove('on'), 9000); }
-function paintUi() { document.querySelectorAll('[data-place]').forEach(b => b.setAttribute('aria-pressed', b.dataset.place === st.place?.id)); document.querySelectorAll('.places [data-place]').forEach(b => { b.hidden = b.dataset.area !== st.area; }); document.querySelectorAll('[data-area]:not([data-place])').forEach(b => b.setAttribute('aria-pressed', b.dataset.area === st.area)); document.querySelectorAll('[data-mode-btn]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modeBtn === st.mode)); document.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === st.weather)); const a = $('#auto'); a.setAttribute('aria-pressed', st.auto); if (st.mode !== 'menu') a.querySelector('span').textContent = t(world.modes[st.mode].autoName); $('#cam').hidden = st.mode !== 'fly'; document.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === st.q)); $('#labels').setAttribute('aria-pressed', st.labels); document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang)); }
+function paintUi() { document.querySelectorAll('[data-place]').forEach(b => b.setAttribute('aria-pressed', b.dataset.place === st.place?.id)); document.querySelectorAll('.places [data-place]').forEach(b => { b.hidden = b.dataset.area !== st.area; }); document.querySelectorAll('[data-area]:not([data-place])').forEach(b => b.setAttribute('aria-pressed', b.dataset.area === st.area)); document.querySelectorAll('[data-mode-btn]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modeBtn === st.mode)); document.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === st.weather)); const a = $('#auto'); a.setAttribute('aria-pressed', st.auto); if (st.mode !== 'menu') a.querySelector('span').textContent = t(world.modes[st.mode].autoName); $('#cam').hidden = st.mode === 'ride'; document.querySelectorAll('[data-q]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.q === st.q)); $('#labels').setAttribute('aria-pressed', st.labels); document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang)); }
 const DIR = { vi: ['B', 'ĐB', 'Đ', 'ĐN', 'N', 'TN', 'T', 'TB'], en: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'] };
 function readout() {
   if (st.mode !== 'menu') { const f = world.fwd, d = (Math.atan2(f.x, -f.z) * 180 / Math.PI + 360) % 360; $('#alt').textContent = num(Math.round(s.pos.y + (s.pos.x ** 2 + s.pos.z ** 2) * 6.7e-8)); $('#spd').textContent = Math.round(s.v * 3.6); $('#dir').textContent = `${DIR[lang][Math.round(d / 45) % 8]} ${Math.round(d) % 360}°`; }
