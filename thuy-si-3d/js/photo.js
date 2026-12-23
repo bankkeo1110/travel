@@ -34,7 +34,8 @@ const SIZE = [1536, 5120, 16384, 52000, 170000];
 export class Photo {
   constructor(r) { this.r = r; this.c = SIZE.map(() => null); this.run = 0; this.S = 0; this.size(1024); }
   size(S) {
-    if (S <= this.S) return; this.S = S;              // never shrink: it would throw away what has been loaded U.uPh.value?.dispose(); const t = this.t = new THREE.DataArrayTexture(null, S, S, SIZE.length);
+    if (S <= this.S) return; this.S = S;              // never shrink: it would throw away what has been loaded
+    U.uPh.value?.dispose(); const t = this.t = new THREE.DataArrayTexture(null, S, S, SIZE.length);
     t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
     this.r.initTexture(t); U.uPh.value = t; this.x = Object.assign(document.createElement('canvas'), { width: S, height: S }).getContext('2d'); this.reset();
   }
