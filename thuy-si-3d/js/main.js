@@ -197,9 +197,10 @@ function frame(dt, snap) {
 }
 let t0 = 0, slow = 0, n = -20, hud = 0;
 function loop(t) {
-  const raw = Math.min(.25, (t - t0) / 1000 || .016), dt = Math.min(.05, raw); t0 = t;
-  slow += (Math.min(raw, slow * 2 || raw) - slow) * .05;                 // one hitch while a picture arrives is not a slow machine
-  if (++n > 40) { n = 0; const k = slow > .031 || slow < .024 ? clamp(Math.sqrt(.027 / slow), .7, 1.15) : 1, v = clamp(scale * k, .6, 1); if (document.visibilityState === 'visible') { if (scale <= .6 && slow > .05 && st.q) { quality(st.q - 1); paintUi(); } else if (Math.abs(v - scale) > .04) { scale = v; resize(); } } }
+  const hid = t - t0 > 800, raw = Math.min(.25, (t - t0) / 1000 || .016),   // browsers tick covered windows once a second
+     dt = Math.min(.05, raw); t0 = t;
+  if (!hid) slow += (Math.min(raw, slow * 2 || raw) - slow) * .05;                 // one hitch while a picture arrives is not a slow machine
+  if (!hid && ++n > 40) { n = 0; const k = slow > .031 || slow < .024 ? clamp(Math.sqrt(.027 / slow), .7, 1.15) : 1, v = clamp(scale * k, .6, 1); if (document.visibilityState === 'visible') { if (scale <= .6 && slow > .05 && st.q) { quality(st.q - 1); paintUi(); } else if (Math.abs(v - scale) > .04) { scale = v; resize(); } } }
   frame(dt); world.sound.update(s, st.mode, w, world.agl, 1 - U.uNight.value, dt);      // after any resize, which empties the canvas
   if ((hud -= dt) < 0) { hud = .12; readout(); }
 }
