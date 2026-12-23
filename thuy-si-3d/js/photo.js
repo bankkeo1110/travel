@@ -12,7 +12,7 @@ const SRC = {
   jp: { max: 17, gain: [.82, .79, .73], url: (z, x, y) => `https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/${z}/${x}/${y}.jpg`, by: '© <a href="https://maps.gsi.go.jp/development/ichiran.html">GSI Japan</a>' },
   us: { max: 16, gain: [.82, .79, .73], url: (z, x, y) => `https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/${z}/${y}/${x}`, by: 'USGS' },
 };
-const OF = { niederhorn: 'ch', bern: 'ch', spiez: 'ch', lauterbrunnen: 'ch', matterhorn: 'ch', chamonix: 'fr', hallstatt: 'at', fuji: 'jp', napali: 'us', haleakala: 'us' };
+const OF = { niederhorn: 'ch', bern: 'ch', spiez: 'ch', lauterbrunnen: 'ch', matterhorn: 'ch', chamonix: 'fr', hallstatt: 'at', fuji: 'jp', haleakala: 'us' };
 export const credit = set => [SRC[OF[set]]?.by, EOX.by].filter(Boolean).join(', ');
 
 const cache = new Map(), white = Object.assign(document.createElement('canvas'), { width: 4, height: 4 }).getContext('2d', { willReadFrequently: true });

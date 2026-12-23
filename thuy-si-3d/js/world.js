@@ -156,8 +156,8 @@ vec3 waterLook(vec3 P, vec3 V, float d, float shade){
   float F = .02 + .98 * pow(1. - max(dot(-V, n), 0.), 5.);
   vec3 refl = sky(R); float t = 60.;
   for (int i = 0; i < 18; i++) {                       // mirror the mountains by walking the height map
-    vec3 q = P + R * t; float h = hLin(uH1, uW1, q.xz);
-    if (q.y < h) { float lo = t/1.38, hi = t; for (int k = 0; k < 5; k++) { float md = (lo+hi)*.5; q = P+R*md; h = hLin(uH1, uW1, q.xz); if (q.y < h) hi = md; else lo = md; } vec4 m = textureLod(uMa,vec3((q.xz - uW1.xy) / uW1.z,1.), 2.); float sn = smoothstep(-90., 200., alp(h) - mix(2950., 420., uSnow));
+    vec3 q = P + R * t; float h = hLin(uH1, uW1, q.xz) - dot(q.xz,q.xz)*6.7e-8;
+    if (q.y < h) { float lo = t/1.38, hi = t; for (int k = 0; k < 5; k++) { float md = (lo+hi)*.5; q = P+R*md; h = hLin(uH1, uW1, q.xz) - dot(q.xz,q.xz)*6.7e-8; if (q.y < h) hi = md; else lo = md; } vec4 m = textureLod(uMa,vec3((q.xz - uW1.xy) / uW1.z,1.), 2.); float sn = smoothstep(-90., 200., alp(h) - mix(2950., 420., uSnow));
       vec3 c = mix(mix(vec3(.10,.12,.035), vec3(.02,.035,.012), m.r), vec3(.2,.19,.17), m.g); c = mix(c, vec3(.75), sn * (1. - m.r*.5));
       vec2 sl = textureLod(uN1, (q.xz - uW1.xy) / uW1.z, 1.).rg; vec3 nn = normalize(vec3(sl.x, 1., sl.y));
       refl = aerial(c * (uSunC * max(dot(nn, uSun), 0.) * shadeAt(vec3(q.x,h,q.z)) + ambient(nn)), vec3(q.x, h, q.z)); break; }
@@ -225,6 +225,7 @@ void main(){
   if (ph.a > .003) {
     float kn = 1. - smoothstep(25., 420., d); vec3 D = mix(mix(det, mead, smoothstep(.35,.7,c.g)*.75), rkD, rk); D = clamp(mix(vec3(dot(D,vec3(.3,.6,.1))), D, .35), .25, 2.4);
     vec3 q = ph.rgb * mix(vec3(1.), D, kn*.85); q = mix(q, alb, .5*(1.-smoothstep(12.,110.,d)));
+    if (uPg.x > 1.) q *= mix(1., (.6+.8*c.g)*(.8+.4*f.g), .8*(1.-smoothstep(1500.,6000.,d)));      // 10 m pixels need some grain
     if (steep > .003) { vec3 w = photo(p, vec2(90.,0.), vec2(0.,90.)).rgb; w = mix(w, vec3(.19,.175,.15), .5*smoothstep(.13,.05,dot(w,vec3(.3,.6,.1))) + .2);
       float band = textureLod(uNz, vec2(P.y/140. + b.r*.22, a.g*2.), clamp(log2(d*.0022),0.,6.)).g; vec3 g_ = mix(vec3(dot(rkD,vec3(.3,.6,.1))), rkD, .5); q = mix(q, w * clamp(g_,.2,2.2) * (.62+.75*band), steep*.85*(1.-smoothstep(9000.,20000.,d))); } q = mix(q, alb, max(tw,rw)*.7*(1.-smoothstep(50.,260.,d))); alb = mix(alb, q, ph.a);
   }
