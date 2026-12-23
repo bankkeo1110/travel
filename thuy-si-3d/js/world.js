@@ -86,7 +86,7 @@ export async function loadRegion(loc, progress) {
   const [meta, ...bufs] = await fetchAll([[`data/${loc}/meta.json`, 'json'], ...names.map(n => [n, 'arrayBuffer'])], progress);
   const px = []; for (const b of bufs) px.push(await png(b));
   for (const k of ['uH0', 'uH1', 'uH2', 'uN0', 'uN1', 'uN2', 'uMa', 'uMb', 'uP0', 'uM2']) U[k].value?.dispose();
-  W.meta = meta; W.set = loc; W.lake = U.uLake.value = meta.lake ?? 558; W.decks = []; U.uBio.value.set(...meta.bio || [1, 0, 4300]); U.uTint.value.set(...meta.tint || [1, 1, 1]); U.uLeafy.value = meta.leafy || 0; U.uWild.value = meta.town ? .75 : +!!meta.bio;   /* 1: nothing mapped, .75: mapped, but trees follow the photograph */ const hs = meta.hs || 10;
+  W.meta = meta; W.set = loc; W.lake = U.uLake.value = meta.lake ?? 558; W.decks = []; U.uBio.value.set(...meta.bio || [1, 0, 4300]); U.uTint.value.set(...meta.tint || [1, 1, 1]); U.uLeafy.value = meta.leafy || 0; U.uWild.value = meta.town === 1 ? .75 : +!!meta.bio;   /* 1: nothing mapped, .75: mapped, but trees follow the photograph */ const hs = meta.hs || 10;
   const fine = await Promise.all([heights(meta, meta.win.near, 2048, 13), heights(meta, meta.win.mid, 2048, 11)].map(q => q.catch(() => null)));   // real detail where the network allows it
   if (meta.town && fine[0]) street(fine[0], px[4].data);
   ['near', 'mid', 'far'].forEach((k, i) => {
@@ -146,7 +146,7 @@ export function isWater(x, z) { const [x0, z0, s] = W.win[0], m = W.wet, i = Mat
 // ground or bridge deck under someone standing at height y
 export function floorAt(x, z, y = -1e9) {
   let h = heightAt(x, z);
-  for (const d of W.decks) { const t = ((x - d.ax) * d.dx + (z - d.az) * d.dz) / d.l; if (t < -.6 || t > d.l + .6 || Math.abs((x - d.ax) * d.dz - (z - d.az) * d.dx) / d.l > d.w) continue; const q = d.ya + (d.yb - d.ya) * Math.max(0, Math.min(1, t / d.l)); if (y > q - 3 && q > h) h = q; }
+  for (const d of W.decks) { const t = ((x - d.ax) * d.dx + (z - d.az) * d.dz) / d.l; if (t < -.6 || t > d.l + .6 || Math.abs((x - d.ax) * d.dz - (z - d.az) * d.dx) / d.l > d.w + 1) continue; const q = d.ya + (d.yb - d.ya) * Math.max(0, Math.min(1, t / d.l)); if (y > q - 3 && q > h) h = q; }
   return h;
 }
 

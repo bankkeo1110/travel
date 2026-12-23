@@ -45,9 +45,9 @@ export class Ride {
     }
     if (!s.auto) this.d = null;
     const pw = go > 0 ? go * (i.fast ? 3.6 : 2.3) / (1 + s.v * .14) : 0, br = go < 0 ? -go * 6.5 : 0;
-    s.v = clamp(s.v + (pw - 9.8 * g / Math.hypot(1, g) * .8 - .12 - .0085 * s.v * s.v) * dt, -0, 21); s.v = Math.max(0, s.v - br * dt);
+    s.v = clamp(s.v + (pw - 9.8 * g / Math.hypot(1, g) * .8 - .12 - .0085 * s.v * s.v) * dt, -0, 21); s.v = Math.max(s.auto ? 2 : 0, s.v - br * dt);                 // on its own it never stalls on a steep ramp
     this.st = damp(this.st, steer, 6, dt); const turn = this.st * clamp(s.v, 0, 5) * .42 / (1 + s.v * .055); s.yaw += turn * dt;
-    const x = s.pos.x + Math.sin(s.yaw) * s.v * dt, z = s.pos.z - Math.cos(s.yaw) * s.v * dt; if (dry(x, z, this.y)) { s.pos.x = x; s.pos.z = z; } else s.v = 0;
+    const x = s.pos.x + Math.sin(s.yaw) * s.v * dt, z = s.pos.z - Math.cos(s.yaw) * s.v * dt; if (s.auto || dry(x, z, this.y)) { s.pos.x = x; s.pos.z = z; } else s.v = 0;
     const h = floorAt(s.pos.x, s.pos.z, this.y); this.y = damp(this.y, h, 16, dt); s.pos.y = this.y; this.sl = damp(this.sl, Math.atan(g), 7, dt); this.roll = damp(this.roll, clamp(turn * s.v * .075, -.42, .42), 5, dt); this.n += s.v * dt;
     const j = s.calm ? 0 : Math.min(1, s.v / 9) * .009, sh = Math.sin(this.n * 5.1) * j + Math.sin(this.n * 8.7) * j * .6, p = V(s.pos.x, this.y, s.pos.z), B = quat(s.yaw, this.sl * .85, this.roll), M = new THREE.Matrix4().compose(p, B, V(1, 1, 1)).multiply(new THREE.Matrix4().makeTranslation(0, 1.17 + sh * .6, -.60));
     this.bike.update(M, this.st * .5 / (1 + s.v * .16), s.v * dt); this.rider.update(new THREE.Matrix4().compose(p, B, V(1, 1, 1)), this.bike.fork.matrix, s.v * dt, go > -.1 && g > -.09 ? 1 : 0); s.step = 0;

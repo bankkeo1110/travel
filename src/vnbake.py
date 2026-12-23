@@ -144,7 +144,7 @@ for m in R_['marks']:
 save('near_a',np.dstack([u8(fo),u8(ro*dry),u8(wt),u8(road)]));save('near_b',np.dstack([u8(bl(built,1)),np.full((N,N),255,np.uint8),fld,u8(pav*dry)]))
 meta['peaks']=[[a,e,round(X(lo)),round(Z(la))] for a,e,la,lo in R_['peaks']]+[[a,0,round(X(lo)),round(Z(la)),u] for a,la,lo,u in R_['sights']]
 meta['marks']=[[m[0],round(X(m[2]),1),round(Z(m[1]),1),m[3]]+([round(X(m[5]),1),round(Z(m[4]),1)] if len(m)>4 else []) for m in R_['marks']]
-a,b,u,c,d,h=R_['view'];meta['view']=[round(X(b)),u,round(Z(a)),round(X(d)),h,round(Z(c))];meta.update(buildings=B,bs=8,town=1,lake=-999)
+a,b,u,c,d,h=R_['view'];meta['view']=[round(X(b)),u,round(Z(a)),round(X(d)),h,round(Z(c))];meta.update(buildings=B,bs=8,town=2 if nm=='phuyen' else 1,lake=-999)      # 2: ground at zero is sea, whatever the map's coastline says
 json.dump(meta,open(O+'meta.json','w'),ensure_ascii=False,separators=(',',':'))
 open(O+'SOURCES.txt','a').write('Cover, water, roads, bridges and footprints: (c) OpenStreetMap contributors (ODbL), via the Protomaps basemap; building heights are estimates. Fine heights are streamed by the page.\n')
 im=np.full((N,N,3),235,np.uint8);im[fo>.4]=(120,170,110);im[farm>.5]=(120,220,200);im[sand>.4]=(130,215,245);im[wt>.5]=(200,150,80);im[road<.15]=(150,150,150)
