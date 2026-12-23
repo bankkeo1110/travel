@@ -107,7 +107,7 @@ vec4 photo(vec2 p, vec2 gx, vec2 gy){
   for (int i = 0; i < 5; i++) { vec4 w = uPw[i]; if (w.w < .5) continue; vec2 q = (p - w.xy) / w.z, e = min(q, 1. - q); float k = smoothstep(0., .05, min(e.x, e.y)) * (1. - s.a); if (k <= 0.) continue;
     vec4 t = textureGrad(uPh, vec3(q, float(i)), gx / w.z, gy / w.z); k *= t.a; s += vec4(t.rgb, 1.) * k; if (s.a > .995) break; }
   if (s.a < .001) return vec4(0.); vec3 c = s.rgb / s.a;
-  if (uPg.x > 1.) { float l = dot(c, vec3(.3,.6,.1)); s.a *= mix(.25, 1., smoothstep(.006, .045, l)) * (1. - .88*smoothstep(.34, .62, l)); }   // satellite pictures lose snow and deep shade
+  if (uPg.x > 1.) { float l = dot(c, vec3(.3,.6,.1)); s.a *= mix(.25, 1., smoothstep(.006, .045, l)) * (1. - .88*smoothstep(.34, .62, l)); c = mix(vec3(l), c, .72); }   // satellite pictures lose snow and deep shade
   return vec4(c * mix(uPg, vec3(.95), smoothstep(.45, .85, dot(c, vec3(.3,.6,.1)))), s.a);
 }
 vec3 grassPlain(vec2 p, float h){

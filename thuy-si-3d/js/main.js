@@ -73,7 +73,7 @@ const WEATHER = {
   crisp: { name: 'Tuyết nắng', base: 3300, top: 4000, cov: .30, den: .8,  over: 0,   haze: 3e-6,   fog: 0,      snow: 1, wet: 0, fall: 0, flake: 1, wind: .7 },
   sea:   { name: 'Biển mây',   base: 820,  top: 1500, cov: .99, den: 1.5, over: 0,   haze: 5e-6,   fog: 0,      snow: 0, wet: 0, fall: 0, flake: 0, wind: .45 },
 };
-const Q = [{ px: .62, s: 0, cl: .22, st: 20, lod: .62, sh: 1024 }, { px: .85, s: 2, cl: .30, st: 30, lod: .82, sh: 2048 }, { px: 1, s: 4, cl: .42, st: 44, lod: 1, sh: 2048 }];
+const Q = [{ px: .62, s: 0, cl: .22, st: 20, lod: .62, sh: 1024, max: 9e5 }, { px: .85, s: 2, cl: .30, st: 30, lod: .82, sh: 2048, max: 14e5 }, { px: 1, s: 4, cl: .42, st: 44, lod: 1, sh: 2048, max: 37e5 }];
 const $ = s => document.querySelector(s), { clamp, damp } = THREE.MathUtils;
 const canvas = $('#view'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const st = { place: null, area: 'swiss', lift: 0, mode: 'menu', weather: 'sun', hour: 17.4, q: 2, auto: false, labels: true };
@@ -152,7 +152,7 @@ async function choose(id) {
     busy = true; const bar = $('#bar'); $('#load p').textContent = `${t('Đang tới')} ${t(p.name)}`; bar.style.setProperty('--p', 0); document.body.classList.add('moving');
     try { R.setAnimationLoop(null); await loadRegion(p.set, v => bar.style.setProperty('--p', v * .9)); await tick(); furnish(); setPlace(p); const o = world; await warm(R, [...new Set(o.pg.children.map(m => m.material))].map(t => [o.pg.children.find(m => m.material === t), o.cam, o.rt]), () => {}); await tick(); }
     catch (e) { console.error(e); $('#err').textContent = `${t('Chưa tải được')} ${t(p.name)}. ${t('Kiểm tra mạng rồi chọn lại.')}`; $('#err').hidden = false; setTimeout(() => { $('#err').hidden = true; }, 6000); }
-    busy = false; document.body.classList.remove('moving'); t0 = performance.now(); slow = 0; n = -240;  /* loading is not slowness */ if (!globalThis.HOLD) R.setAnimationLoop(loop);
+    busy = false; document.body.classList.remove('moving'); t0 = performance.now(); slow = 0; n = -20;  /* loading is not slowness */ if (!globalThis.HOLD) R.setAnimationLoop(loop);
   } else setPlace(p);
   link();
 }
@@ -167,7 +167,7 @@ function guess(gpu, touch, mem, cores = 8) {
 }
 function quality(q) { st.q = q; scale = 1; const o = Q[q], W_ = world; W_.flora.quality(q); W_.photo.size([1024, 2048, 2048][q]); W_.clouds.u.uSteps.value = o.st; W_.smap?.dispose(); W_.smap = new THREE.WebGLRenderTarget(o.sh, o.sh, { depthTexture: new THREE.DepthTexture(o.sh, o.sh, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); U.uSMt.value = W_.smap.depthTexture; resize(); }
 function resize() {
-  const o = Q[st.q], pr = Math.min(devicePixelRatio || 1, 1.5) * o.px * scale, a = innerWidth, b = innerHeight; R.setPixelRatio(1); R.setSize(Math.round(a * pr), Math.round(b * pr), false); const w_ = canvas.width, h = canvas.height; world.rt?.dispose();
+  const o = Q[st.q], a = innerWidth, b = innerHeight, pr = Math.min(Math.min(devicePixelRatio || 1, 1.5) * o.px, Math.sqrt(o.max / (a * b))) * scale; R.setPixelRatio(1); R.setSize(Math.round(a * pr), Math.round(b * pr), false); const w_ = canvas.width, h = canvas.height; world.rt?.dispose();
   world.rt = new THREE.WebGLRenderTarget(w_, h, { type: THREE.HalfFloatType, samples: o.s, depthTexture: new THREE.DepthTexture(w_, h, THREE.FloatType) }); world.clouds.u.uDepth.value = world.rt.depthTexture; world.post.size(w_, h, Math.max(2, Math.round(w_ * o.cl)), Math.max(2, Math.round(h * o.cl)), world.clouds); world.post.o.uFx.value = o.s ? 0 : 1; world.cam.aspect = a / b;
 }
 
@@ -195,10 +195,10 @@ function frame(dt, snap) {
   R.setRenderTarget(o.rt); R.render(o.scene, cam); o.clouds.pass.render(R, o.clouds.t); o.post.render(R, o.rt, o.clouds, o.sky.exposure); 
   o.agl = agl; o.c = c; o.fwd = fwd;
 }
-let t0 = 0, slow = 0, n = -240, hud = 0;
+let t0 = 0, slow = 0, n = -20, hud = 0;
 function loop(t) {
   const raw = Math.min(.25, (t - t0) / 1000 || .016), dt = Math.min(.05, raw); t0 = t;
-  if (raw < .2) slow = slow * .95 + raw * .05; if (++n > 90) { n = 0; const k = slow > .030 ? .85 : slow < .0145 ? 1.12 : 1, v = clamp(scale * k, .45, 1); if (document.visibilityState === 'visible') { if (scale <= .5 && slow > .045 && st.q) { quality(st.q - 1); paintUi(); } else if (Math.abs(v - scale) > .04) { scale = v; resize(); } } }
+  if (raw < .2) slow = slow * .95 + raw * .05; if (++n > 40) { n = 0; const k = slow > .030 ? Math.max(.6, Math.sqrt(.027 / slow)) : slow < .0145 ? 1.12 : 1, v = clamp(scale * k, .45, 1); if (document.visibilityState === 'visible') { if (scale <= .5 && slow > .045 && st.q) { quality(st.q - 1); paintUi(); } else if (Math.abs(v - scale) > .04) { scale = v; resize(); } } }
   frame(dt); world.sound.update(s, st.mode, w, world.agl, 1 - U.uNight.value, dt);      // after any resize, which empties the canvas
   if ((hud -= dt) < 0) { hud = .12; readout(); }
 }
