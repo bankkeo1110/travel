@@ -152,7 +152,7 @@ async function choose(id) {
     busy = true; const bar = $('#bar'); $('#load p').textContent = `${t('Đang tới')} ${t(p.name)}`; bar.style.setProperty('--p', 0); document.body.classList.add('moving');
     try { R.setAnimationLoop(null); await loadRegion(p.set, v => bar.style.setProperty('--p', v * .9)); await tick(); furnish(); setPlace(p); const o = world; await warm(R, [...new Set(o.pg.children.map(m => m.material))].map(t => [o.pg.children.find(m => m.material === t), o.cam, o.rt]), () => {}); await tick(); }
     catch (e) { console.error(e); $('#err').textContent = `${t('Chưa tải được')} ${t(p.name)}. ${t('Kiểm tra mạng rồi chọn lại.')}`; $('#err').hidden = false; setTimeout(() => { $('#err').hidden = true; }, 6000); }
-    busy = false; document.body.classList.remove('moving'); if (!globalThis.HOLD) R.setAnimationLoop(loop);
+    busy = false; document.body.classList.remove('moving'); t0 = performance.now(); slow = 0; n = -240;  /* loading is not slowness */ if (!globalThis.HOLD) R.setAnimationLoop(loop);
   } else setPlace(p);
   link();
 }
@@ -195,10 +195,10 @@ function frame(dt, snap) {
   R.setRenderTarget(o.rt); R.render(o.scene, cam); o.clouds.pass.render(R, o.clouds.t); o.post.render(R, o.rt, o.clouds, o.sky.exposure); 
   o.agl = agl; o.c = c; o.fwd = fwd;
 }
-let t0 = 0, slow = 0, n = 0, hud = 0;
+let t0 = 0, slow = 0, n = -240, hud = 0;
 function loop(t) {
   const raw = Math.min(.25, (t - t0) / 1000 || .016), dt = Math.min(.05, raw); t0 = t;
-  slow = slow * .95 + raw * .05; if (++n > 90) { n = 0; const k = slow > .030 ? .85 : slow < .0145 ? 1.12 : 1, v = clamp(scale * k, .45, 1); if (document.visibilityState === 'visible') { if (scale <= .5 && slow > .045 && st.q) { quality(st.q - 1); paintUi(); } else if (Math.abs(v - scale) > .04) { scale = v; resize(); } } }
+  if (raw < .2) slow = slow * .95 + raw * .05; if (++n > 90) { n = 0; const k = slow > .030 ? .85 : slow < .0145 ? 1.12 : 1, v = clamp(scale * k, .45, 1); if (document.visibilityState === 'visible') { if (scale <= .5 && slow > .045 && st.q) { quality(st.q - 1); paintUi(); } else if (Math.abs(v - scale) > .04) { scale = v; resize(); } } }
   frame(dt); world.sound.update(s, st.mode, w, world.agl, 1 - U.uNight.value, dt);      // after any resize, which empties the canvas
   if ((hud -= dt) < 0) { hud = .12; readout(); }
 }
