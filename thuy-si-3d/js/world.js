@@ -177,6 +177,7 @@ void main(){
     m.forest = mix(m.forest, smoothstep(.35,.6, a.r*.6+b.g*.4+s*.8) * smoothstep(1850.,1650.,alp(P.y)) * smoothstep(.01,.05,s), z);
     m.rock = mix(m.rock, max(smoothstep(.28,.42,s+(b.r-.5)*.2), smoothstep(2250.,2700.,alp(P.y)+(b.r-.5)*600.)), z); }
   vec4 ph = photo(p, gX.xz, gY.xz); vec3 rkD = vec3(1.); gDeep = mix(vec3(.006,.052,.062), ph.rgb*.55, ph.a*.7);
+  m.water *= smoothstep(.45,.2,length(sl)); if (uWild > .5 && P.y + dot(p,p)*6.7e-8 < .35 && length(sl) < .06) m.water = 1.;
   c = mix(vec4(.5), (c-.5)*1.45+.5, 1.-.75*smoothstep(3000.,14000.,d));
   float near = 1. - smoothstep(60., 260., d), mid_ = 1. - smoothstep(400., 2600., d);
 

@@ -41,7 +41,7 @@ bool place(vec2 cell, out vec3 P, out float S, out vec3 h){
   if (inside(uW1, p, 100.) < 1.) return false;
   bool nr = inside(uW0, p, 250.) > .5; vec4 m = nr ? textureLod(uMa,vec3((p-uW0.xy)/uW0.z,0.), 0.) : textureLod(uMa,vec3((p-uW1.xy)/uW1.z,1.), 0.);
   if (m.b > .2) return false; float f = smoothstep(.25, .7, m.r); if (uWild > .5) { vec4 q = photo(p, vec2(12.,0.), vec2(0.,12.)); f = mix(f, smoothstep(.085,.045,dot(q.rgb,vec3(.3,.6,.1))) * smoothstep(.95,1.15,q.g/max(q.b,.001)) * smoothstep(.98,1.12,q.g/max(q.r,.001)), q.a); } float k = hash(cell*1.7+3.1);
-  float y = nr ? hCub(uH0, uW0, p) : hLin(uH1, uW1, p); P.y = y - dot(p,p)*6.7e-8 - .15;
+  float y = nr ? hCub(uH0, uW0, p) : hLin(uH1, uW1, p); P.y = y - dot(p,p)*6.7e-8 - .15; if (uWild > .5 && y < 1.5) return false;
   float lone = .010*(1.-m.g)*smoothstep(1980.,1700.,alp(y)); if (h.z >= max(f*.94*smoothstep(2060.,1880.,alp(y)), lone)) return false;
   if (nr) { vec2 u = (p-uW0.xy)/uW0.z; if (m.a*25.5 < 3.2 || textureLod(uP0,u,0.).r*12.75 < 1.9 || textureLod(uMb,vec3(u,0.),0.).r > .06) return false; }
   S = mix(12., 27., k*k*.6+h.x*.4) * mix(1., .42, smoothstep(1500., 1980., alp(y))); return true;
@@ -70,15 +70,15 @@ export class Flora {
     r.setClearColor(0, 1);
      const uB = { value: new THREE.Vector2() }; this.uB = uB;
     kinds.forEach((g, i) => {
-      const vs = /* glsl */`attribute vec2 aC; attribute float ao; uniform vec2 uB; varying vec2 vU; varying vec3 vN,vW,vH; varying float vA,vK;` + PLACE + /* glsl */`void main(){
+      const vs = /* glsl */`attribute vec2 aC; attribute float ao; uniform vec2 uB; varying vec2 vU; varying vec3 vN,vW,vH,vP; varying float vA,vK;` + PLACE + /* glsl */`void main(){
         vec2 cell = uB+aC; vec3 P,h; float S; gl_Position = vec4(2.,2.,2.,1.); if (!place(cell,P,S,h) || kindOf(h,P.y) != ${i}. || distance(P,uCam) > ${NEAR}.) return;
         float a = h.x*40., c = cos(a), s = sin(a); mat2 R = mat2(c,s,-s,c); ${i === 2 ? 'S *= .82;' : ''} vec3 p = position*S; p.xz = R*p.xz; vN = normal; vN.xz = R*vN.xz;
         float w = position.y*position.y; p.xz += vec2(sin(uT*1.1+h.x*9.), cos(uT*.9+h.y*9.))*w*S*.006*uWind; p.y += sin(uT*2.3+h.z*20.+position.x*30.)*.02*uWind*ao;
-        vU = uv; vA = ao; vW = P+p; vH = h; vK = position.y; gl_Position = project(vW); }`;
-      const col = 'uniform sampler2D uLeaf; varying vec2 vU; varying vec3 vN,vW,vH; varying float vA,vK;';
+        vU = uv; vA = ao; vW = P+p; vH = h; vK = position.y; vec4 q = photo(P.xz, vec2(30.,0.), vec2(0.,30.)); vP = mix(vec3(1.), q.rgb/max(dot(q.rgb,vec3(.3,.6,.1)),.004), q.a*.6); gl_Position = project(vW); }`;
+      const col = 'uniform sampler2D uLeaf; varying vec2 vU; varying vec3 vN,vW,vH,vP; varying float vA,vK;';
       const o = { side: THREE.DoubleSide, surf: true, uniforms: { ...leaves[i], uB } };
       const m = material(vs, col + PLACE + TINT + /* glsl */`void main(){
-        vec4 lf = texture(uLeaf,vU); float fw = max(fwidth(lf.a),.001); vec4 c = vU.x < -.5 ? vec4(.17,.12,.09,1.) : lf; if (vU.x > -.5) { ${i === 2 ? 'fw *= 1.; c.a -= .33*uSnow;' : ''} c.a = (c.a-.42)/fw+.5; if (c.a < .4) discard; c.rgb = pow(c.rgb,vec3(2.15))*.80*tint(vH,vK); c.rgb = mix(c.rgb, vec3(dot(c.rgb,vec3(.3,.6,.1))), .28); ${i === 2 ? 'c.rgb = mix(c.rgb*vec3(.56,.62,.50), vec3(.075,.058,.045), uSnow);' : ''} }
+        vec4 lf = texture(uLeaf,vU); float fw = max(fwidth(lf.a),.001); vec4 c = vU.x < -.5 ? vec4(.17,.12,.09,1.) : lf; if (vU.x > -.5) { ${i === 2 ? 'fw *= 1.; c.a -= .33*uSnow;' : ''} c.a = (c.a-.42)/fw+.5; if (c.a < .4) discard; c.rgb = pow(c.rgb,vec3(2.15))*.80*tint(vH,vK); c.rgb = mix(c.rgb, vec3(dot(c.rgb,vec3(.3,.6,.1))), .28); c.rgb = mix(c.rgb, dot(c.rgb,vec3(.3,.6,.1))*vP, step(.001,abs(vP.g-1.))*.75); ${i === 2 ? 'c.rgb = mix(c.rgb*vec3(.42,.44,.40), vec3(.075,.058,.045), uSnow);' : ''} }
         vec3 n = normalize(vN); float sm = shadowMap(vW+n*.15, .5); float sn = snowAt(vW, vec3(0.,1.,0.))*smoothstep(.25,.95,n.y*.55+vA*.5+hash(floor(vU*22.)+floor(vW.xz))*.35)*step(-.5,vU.x);
         gl_FragColor = vec4(aerial(leafLight(mix(c.rgb, vec3(.80,.83,.88), sn*.58), n, vW, vA*mix(1.,1.15,sn), sm), vW), clamp(c.a,0.,1.)); }`, { ...o, alphaToCoverage: true });
       const geo = inst(g, 30); scene.add(mesh(geo, m, 1));
@@ -86,14 +86,14 @@ export class Flora {
     });
     // impostors on nested lattices of 8, 16 and 32 m, so a tree never jumps when the ring changes
     const quad = new THREE.PlaneGeometry(1, 1); this.rings = [[1, 190, 610], [2, 206, 1330], [4, 230, 2950]].map(([k, n, R]) => {
-      const u = { value: new THREE.Vector2() }, m = material(/* glsl */`attribute vec2 aC; uniform vec2 uB; varying vec2 vU; varying vec3 vW,vH,vX,vZ; varying float vK,vB;` + PLACE + /* glsl */`void main(){
+      const u = { value: new THREE.Vector2() }, m = material(/* glsl */`attribute vec2 aC; uniform vec2 uB; varying vec2 vU; varying vec3 vW,vH,vX,vZ,vP; varying float vK,vB;` + PLACE + /* glsl */`void main(){
         vec2 cell = (uB+aC)*${k}.; gl_Position = vec4(2.,2.,2.,1.); ${k < 4 ? `if (mod(cell.x,${k * 2}.) + mod(cell.y,${k * 2}.) < .5) return;` : ''}
         vec3 P,h; float S; if (!place(cell,P,S,h)) return; float d = distance(P,uCam); float kd = kindOf(h,P.y); if (kd > 1.5) S *= .82; vB = kd > 1.5 ? 1. : 0.; if (d < ${NEAR}. || d > ${R}.) return; S *= smoothstep(${R}.,${Math.round(R * .72)}.,d) * (1.+smoothstep(500.,3000.,d)*.45);
         vec3 v = normalize(uCam-P), x = normalize(vec3(v.z,0.,-v.x)), up = normalize(mix(vec3(0.,1.,0.), cross(v,x), .75*smoothstep(.35,.95,v.y))); vX = x; vZ = cross(x,vec3(0.,1.,0.));
-        vK = uv.y; vec3 p = x*position.x*S*.52 + up*((position.y+.5)*1.05-.03)*S; vU = vec2((uv.x+kindOf(h,P.y))/3., uv.y); vW = P+p; vH = h; gl_Position = project(vW); }`,
-        'uniform sampler2D uA,uN; varying vec2 vU; varying vec3 vW,vH,vX,vZ; varying float vK,vB;' + PLACE + TINT + /* glsl */`void main(){
+        vK = uv.y; vec3 p = x*position.x*S*.52 + up*((position.y+.5)*1.05-.03)*S; vU = vec2((uv.x+kindOf(h,P.y))/3., uv.y); vW = P+p; vH = h; vec4 q = photo(P.xz, vec2(30.,0.), vec2(0.,30.)); vP = mix(vec3(1.), q.rgb/max(dot(q.rgb,vec3(.3,.6,.1)),.004), q.a*.6); gl_Position = project(vW); }`,
+        'uniform sampler2D uA,uN; varying vec2 vU; varying vec3 vW,vH,vX,vZ,vP; varying float vK,vB;' + PLACE + TINT + /* glsl */`void main(){
         vec4 c = texture(uA,vU); c.a -= .25*uSnow*vB; vec4 q = texture(uN,vU); float a = (c.a-.38)/max(fwidth(c.a),.02)+.5; if (a < .35) discard; vec3 l = q.rgb*2.-1., n = normalize(vX*l.x+vec3(0.,l.y,0.)+vZ*l.z*-1.);
-        vec3 alb = pow(c.rgb/max(c.a,.3),vec3(2.15))*.80*tint(vH,vK); alb = mix(alb, vec3(dot(alb,vec3(.3,.6,.1))), .28); alb = mix(alb, mix(alb*vec3(.56,.62,.50), vec3(.075,.058,.045), uSnow), vB); float sn = snowAt(vW,vec3(0.,1.,0.))*smoothstep(.35,.95,q.a+hash(floor(vU*90.))*.3);
+        vec3 alb = pow(c.rgb/max(c.a,.3),vec3(2.15))*.80*tint(vH,vK); alb = mix(alb, vec3(dot(alb,vec3(.3,.6,.1))), .28); alb = mix(alb, mix(alb*vec3(.42,.44,.40), vec3(.075,.058,.045), uSnow), vB); alb = mix(alb, dot(alb,vec3(.3,.6,.1))*vP, step(.001,abs(vP.g-1.))*.75); float sn = snowAt(vW,vec3(0.,1.,0.))*smoothstep(.35,.95,q.a+hash(floor(vU*90.))*.3);
         gl_FragColor = vec4(aerial(leafLight(mix(alb,vec3(.80,.83,.88),sn*.82), n, vW, q.a, 1.), vW), clamp(a,0.,1.)); }`,
         { surf: true, side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { uB: u, uA: { value: A[0].texture }, uN: { value: A[1].texture } } });
       const o = mesh(inst(quad, n), m, 2); scene.add(o); return { u, k, o };
