@@ -7,6 +7,11 @@ Live: https://travel-ten-phi-38.vercel.app — the address holds the scene, for 
 - `thuy-si-3d/` the static site, no build step. Run it with any web server, e.g. `python3 -m http.server -d thuy-si-3d`.
 - `src/` the Python and C scripts that baked `thuy-si-3d/data/` (their input data is not included).
 
-Outside the 7 Swiss places only the heights are real (about 90 m apart). Forest, rock, shorelines and routes are modelled, and there are no towns or roads.
+While it runs, the page streams real aerial or satellite photographs and finer heights (`thuy-si-3d/js/photo.js`). Without those servers it falls back to the data in this repository.
+
+- Heights: [Mapterhorn](https://mapterhorn.com/attribution).
+- Photographs: © swisstopo, © IGN, © basemap.at, © GSI Japan, USGS, and [EOxCloudless 2024](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2024), which is CC BY-NC-SA 4.0: **non-commercial use only**.
+
+Outside the 7 Swiss places there are no 3D buildings, and trees and routes are modelled.
 
 Data: Copernicus WorldDEM-90 © DLR e.V. and Airbus Defence and Space GmbH, © OpenStreetMap contributors (ODbL), ambientCG (CC0), ez-tree (MIT). See `thuy-si-3d/data/*/SOURCES.txt`.
