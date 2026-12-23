@@ -31,6 +31,14 @@ float hCub(highp sampler2D t, vec3 w, vec2 p){
   for (int y = 0; y < 4; y++) s += b[y] * dot(a, vec4(texel(t,i+ivec2(0,y)), texel(t,i+ivec2(1,y)), texel(t,i+ivec2(2,y)), texel(t,i+ivec2(3,y))));
   return s;
 }
+// cheap early test for scattered things: out of view sideways or behind (slack in metres)
+bool unseen(vec2 p, float slack){
+#ifdef SHADOW
+  return false;
+#else
+  vec4 c = uPV * vec4(p.x - uCam.x, 0., p.y - uCam.z, 1.); slack += 900.*abs(uPV[1][3])*step(20., slack); return abs(c.x) > max(c.w, 0.)*1.05 + slack;
+#endif
+}
 float inside(vec3 w, vec2 p, float b){ vec2 q = p - w.xy, e = min(q, w.z - q); return clamp(min(e.x, e.y) / b, 0., 1.); }
 float micro(vec2 p){
   vec2 u = p / 90. * 256. - .5, f = floor(u); ivec2 i = ivec2(f); f = u - f; const ivec2 m = ivec2(255);

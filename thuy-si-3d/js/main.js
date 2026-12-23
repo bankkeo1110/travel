@@ -73,7 +73,7 @@ const WEATHER = {
   crisp: { name: 'Tuyết nắng', base: 3300, top: 4000, cov: .30, den: .8,  over: 0,   haze: 3e-6,   fog: 0,      snow: 1, wet: 0, fall: 0, flake: 1, wind: .7 },
   sea:   { name: 'Biển mây',   base: 820,  top: 1500, cov: .99, den: 1.5, over: 0,   haze: 5e-6,   fog: 0,      snow: 0, wet: 0, fall: 0, flake: 0, wind: .45 },
 };
-const Q = [{ px: .62, s: 0, cl: .22, st: 20, lod: .62, sh: 1024, max: 9e5 }, { px: .85, s: 2, cl: .30, st: 30, lod: .82, sh: 2048, max: 14e5 }, { px: 1, s: 4, cl: .42, st: 44, lod: 1, sh: 2048, max: 37e5 }];
+const Q = [{ px: .62, s: 0, cl: .22, st: 20, lod: .62, sh: 1024, max: 9e5 }, { px: .85, s: 2, cl: .30, st: 30, lod: .7, sh: 2048, max: 14e5 }, { px: 1, s: 4, cl: .42, st: 44, lod: 1, sh: 2048, max: 37e5 }];
 const $ = s => document.querySelector(s), { clamp, damp } = THREE.MathUtils;
 const canvas = $('#view'), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const st = { place: null, area: 'swiss', lift: 0, mode: 'menu', weather: 'sun', hour: 17.4, q: 2, auto: false, labels: true };

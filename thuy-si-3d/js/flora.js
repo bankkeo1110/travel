@@ -38,7 +38,7 @@ const PLACE = /* glsl */`
 float kindOf(vec3 h, float y){ return fract(h.x*7.31+h.y*3.7) < max(.82*smoothstep(1150.,700.,alp(y)), uLeafy) ? 2. : step(.6, h.y); }
 bool place(vec2 cell, out vec3 P, out float S, out vec3 h){
   h = hash3(cell + 17.3); vec2 p = (cell + .1 + .8*h.xy)*6.5; P = vec3(p.x, 0., p.y);
-  if (inside(uW1, p, 100.) < 1.) return false;
+  if (h.z >= .94 || unseen(p, 40.) || inside(uW1, p, 100.) < 1.) return false;
   bool nr = inside(uW0, p, 250.) > .5; vec4 m = nr ? textureLod(uMa,vec3((p-uW0.xy)/uW0.z,0.), 0.) : textureLod(uMa,vec3((p-uW1.xy)/uW1.z,1.), 0.);
   if (m.b > .2) return false; float f = smoothstep(.25, .7, m.r); if (uWild > .5) { vec4 q = photo(p, vec2(12.,0.), vec2(0.,12.)); f = mix(f, smoothstep(.085,.045,dot(q.rgb,vec3(.3,.6,.1))) * smoothstep(.95,1.15,q.g/max(q.b,.001)) * smoothstep(.98,1.12,q.g/max(q.r,.001)), q.a); } float k = hash(cell*1.7+3.1);
   float y = nr ? hCub(uH0, uW0, p) : hLin(uH1, uW1, p); P.y = y - dot(p,p)*6.7e-8 - .15; if (uWild > .5 && y < 1.5) return false;
@@ -87,7 +87,7 @@ export class Flora {
     // impostors on nested lattices of 8, 16 and 32 m, so a tree never jumps when the ring changes
     const quad = new THREE.PlaneGeometry(1, 1); this.rings = [[1, 190, 610], [2, 206, 1330], [4, 230, 2950]].map(([k, n, R]) => {
       const u = { value: new THREE.Vector2() }, m = material(/* glsl */`attribute vec2 aC; uniform vec2 uB; varying vec2 vU; varying vec3 vW,vH,vX,vZ,vP; varying float vK,vB;` + PLACE + /* glsl */`void main(){
-        vec2 cell = (uB+aC)*${k}.; gl_Position = vec4(2.,2.,2.,1.); ${k < 4 ? `if (mod(cell.x,${k * 2}.) + mod(cell.y,${k * 2}.) < .5) return;` : ''}
+        vec2 cell = (uB+aC)*${k}.; gl_Position = vec4(2.,2.,2.,1.); { float q = distance((cell+.5)*6.5, uCam.xz); if (q > ${R}. + 9.) return; } ${k < 4 ? `if (mod(cell.x,${k * 2}.) + mod(cell.y,${k * 2}.) < .5) return;` : ''}
         vec3 P,h; float S; if (!place(cell,P,S,h)) return; float d = distance(P,uCam); float kd = kindOf(h,P.y); if (kd > 1.5) S *= .82; vB = kd > 1.5 ? 1. : 0.; if (d < ${NEAR}. || d > ${R}.) return; S *= smoothstep(${R}.,${Math.round(R * .72)}.,d) * (1.+smoothstep(500.,3000.,d)*.45);
         vec3 v = normalize(uCam-P), x = normalize(vec3(v.z,0.,-v.x)), up = normalize(mix(vec3(0.,1.,0.), cross(v,x), .75*smoothstep(.35,.95,v.y))); vX = x; vZ = cross(x,vec3(0.,1.,0.));
         vK = uv.y; vec3 p = x*position.x*S*.52 + up*((position.y+.5)*1.05-.03)*S; vU = vec2((uv.x+kindOf(h,P.y))/3., uv.y); vW = P+p; vH = h; vec4 q = photo(P.xz, vec2(30.,0.), vec2(0.,30.)); vP = mix(vec3(1.), q.rgb/max(dot(q.rgb,vec3(.3,.6,.1)),.004), q.a*.6); gl_Position = project(vW); }`,
@@ -106,7 +106,7 @@ export class Flora {
       const o = b * 7; ix.push(o, o + 1, o + 3, o, o + 3, o + 2, o + 2, o + 3, o + 5, o + 2, o + 5, o + 4, o + 4, o + 5, o + 6); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', f32(p, 3)); g.setAttribute('aB', f32(q, 3)); g.setIndex(ix);
     const common = sp => /* glsl */`attribute vec2 aC; uniform vec2 uB; uniform float uR;
-      bool spot(out vec3 P, out vec3 h, out float k){ vec2 cell = uB+aC; h = hash3(cell+5.7); vec2 p = (cell+h.xy)*${sp}; P = vec3(p.x,0.,p.y); k = 0.; float d = distance(p,uCam.xz); if (d > uR || inside(uW0,p,60.) < 1.) return false;
+      bool spot(out vec3 P, out vec3 h, out float k){ vec2 cell = uB+aC; h = hash3(cell+5.7); vec2 p = (cell+h.xy)*${sp}; P = vec3(p.x,0.,p.y); k = 0.; float d = distance(p,uCam.xz); if (d > uR || unseen(p, 3.) || inside(uW0,p,60.) < 1.) return false;
         vec2 u = (p-uW0.xy)/uW0.z; vec4 m = textureLod(uMa,vec3(u,0.),0.); float tr = textureLod(uP0,u,0.).r*12.75; vec2 sl = textureLod(uN0,u,0.).rg;
         if (m.b > .2 || m.a*25.5 < 3.4) return false; vec4 bt = textureLod(uMb,vec3(u,0.),0.); if (bt.r > .10 || bt.a > .3) return false;
         k = (1.-smoothstep(uR*.55,uR,d))*smoothstep(.75,1.7,tr+(h.z-.5)*.7)*(1.-.75*smoothstep(.45,.8,m.g))*(1.-.65*smoothstep(.4,.8,m.r))*(1.-smoothstep(.75,1.3,length(sl)));
@@ -133,10 +133,10 @@ export class Flora {
   }
   // limestone boulders lying about the alp
   boulders(scene, shadowScene) {
-    const g = new THREE.IcosahedronGeometry(1, 4), P = g.attributes.position, v = new THREE.Vector3(), n3 = (x, y, z) => Math.sin(x * 2.1 + y * 1.3) * Math.cos(z * 1.9 - x * .7) + .5 * Math.sin(y * 4.3 + z * 3.1 + 1) + .3 * Math.sin(x * 7.7 - z * 6.1);
+    const g = new THREE.IcosahedronGeometry(1, 2), P = g.attributes.position, v = new THREE.Vector3(), n3 = (x, y, z) => Math.sin(x * 2.1 + y * 1.3) * Math.cos(z * 1.9 - x * .7) + .5 * Math.sin(y * 4.3 + z * 3.1 + 1) + .3 * Math.sin(x * 7.7 - z * 6.1);
     for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); const f = Math.max(Math.abs(v.x + .2 * v.y), Math.abs(v.y * 1.1), Math.abs(v.z - .3 * v.x)); v.multiplyScalar((.72 / f * .55 + .45) * (1 + .13 * n3(v.x, v.y, v.z))); P.setXYZ(i, v.x, v.y * .72, v.z); }
     g.deleteAttribute('normal'); g.deleteAttribute('uv'); const q = new Map(); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(a => a.toFixed(3)).join(), t = q.get(k) || new THREE.Vector3(); t.add(v.fromBufferAttribute(N, i)); q.set(k, t); } for (let i = 0; i < P.count; i++) { const t = q.get([P.getX(i), P.getY(i), P.getZ(i)].map(a => a.toFixed(3)).join()); v.copy(t).normalize(); N.setXYZ(i, v.x, v.y, v.z); }
-    const u = this.bu = { uB: { value: new THREE.Vector2() } }, vs = /* glsl */`attribute vec2 aC; uniform vec2 uB; varying vec3 vW,vN,vO; varying float vS; void main(){ gl_Position = vec4(2.,2.,2.,1.); vec2 cell = uB+aC; vec3 h = hash3(cell+91.); vec2 p = (cell+h.xy)*7.; float d = distance(p,uCam.xz); if (d > 130. || inside(uW0,p,60.) < 1.) return;
+    const u = this.bu = { uB: { value: new THREE.Vector2() } }, vs = /* glsl */`attribute vec2 aC; uniform vec2 uB; varying vec3 vW,vN,vO; varying float vS; void main(){ gl_Position = vec4(2.,2.,2.,1.); vec2 cell = uB+aC; vec3 h = hash3(cell+91.); vec2 p = (cell+h.xy)*7.; float d = distance(p,uCam.xz); if (d > 130. || unseen(p, 4.) || inside(uW0,p,60.) < 1.) return;
       vec2 t = (p-uW0.xy)/uW0.z; vec4 m = textureLod(uMa,vec3(t,0.),0.); if (m.b > .2 || m.a*25.5 < 4. || textureLod(uP0,t,0.).r*12.75 < 1.6+h.x || textureLod(uMb,vec3(t,0.),0.).r > .06) return; float k = texture(uNz,p/140.).g; if (h.z > (.02+.32*m.g+.22*smoothstep(.55,.8,k))*smoothstep(900.,1500.,alp(hLin(uH0,uW0,p)))) return;
       float r = hash(cell+4.), S = mix(.10,.95,r*r*r)*smoothstep(130.,95.,d), a = h.x*50., c = cos(a), s = sin(a); mat2 R = mat2(c,s,-s,c); vec3 q = position*vec3(1.+h.y*.6,.75+.5*h.x,1.)*S; q.xz = R*q.xz; vN = normal; vN.xz = R*vN.xz; vW = vec3(p.x, groundNear(p)+S*.16, p.y)+q; vO = q+h*9.; vS = S; gl_Position = project(vW); }`;
     const ge = inst(g, 38); this.bmesh = mesh(ge, material(vs, /* glsl */`uniform sampler2DArray uCol,uNor; varying vec3 vW,vN,vO; varying float vS; void main(){ vec3 n = normalize(vN), w = pow(abs(n),vec3(4.)); w /= w.x+w.y+w.z; vec3 p = vO/1.7;

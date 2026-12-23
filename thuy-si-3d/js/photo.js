@@ -35,7 +35,7 @@ export class Photo {
   constructor(r) { this.r = r; this.c = SIZE.map(() => null); this.run = 0; this.size(1024); }
   size(S) {
     if (S === this.S) return; this.S = S; U.uPh.value?.dispose(); const t = this.t = new THREE.DataArrayTexture(null, S, S, SIZE.length);
-    t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
+    t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
     this.r.initTexture(t); U.uPh.value = t; this.x = Object.assign(document.createElement('canvas'), { width: S, height: S }).getContext('2d'); this.reset();
   }
   reset() { this.run++; this.busy = false; this.c.fill(null); U.uPw.value.forEach(v => v.set(0, 0, 1, 0)); this.src = SRC[OF[this.set]]; U.uPg.value.set(...(this.src || EOX).gain); }
