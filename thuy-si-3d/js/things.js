@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { U, W, material, heightAt, floorAt } from './world.js';
+import { Kit, solo } from './kit.js';
 import { hands, pilot } from './people.js';
 const f32 = (a, n) => new THREE.Float32BufferAttribute(a, n);
 const plain = (g, m) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; return o; };
@@ -14,7 +15,7 @@ export function buildings(scene, shadowScene) {
   const b = W.meta.buildings, bs = W.meta.bs || 6, n = b.length / bs, cell = new Map(), pos = f32(p, 3), aK = f32(k, 1);
   for (let i = 0; i < n; i++) {
     let [x, z, w, d, a, t, sty = 0, H = 0] = b.slice(i * bs, i * bs + bs); if (bs === 8) { x /= 10; z /= 10; } w /= 10; d /= 10; H /= 10; if (sty === 1 && d < 16 && w > d * 1.15) { [w, d] = [d, w]; a += 90; }   // Bernese terraces: ridge along the street
-    const an = a * Math.PI / 180, c = Math.cos(an), s = Math.sin(an), ar = w * d, r = (i * .61803) % 1; let y = 1e9; for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 0]]) y = Math.min(y, heightAt(x + c * u * w / 2 - s * v * d / 2, z + s * u * w / 2 + c * v * d / 2));
+    if (W.kit && Kit.claim(x, z, w, d, a)) continue; const an = a * Math.PI / 180, c = Math.cos(an), s = Math.sin(an), ar = w * d, r = (i * .61803) % 1; let y = 1e9; for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1], [0, 0]]) y = Math.min(y, heightAt(x + c * u * w / 2 - s * v * d / 2, z + s * u * w / 2 + c * v * d / 2));
     const flat = sty === 4 ? r > .42 || H > 13 : y < 1300 && ar > (sty === 1 ? 1600 : 420) && (sty === 2 || r > .35);
     if (!H) H = sty === 1 ? (ar < 60 ? 8 : 13.5 + r * 3.5) : sty === 2 ? (ar < 60 ? 3 : ar < 200 ? 7 + 3 * r : 9.5 + 6 * r) : ar < 45 ? 2.6 : Math.min(y > 1300 ? 5.6 : 99, Math.min(11, Math.max(2.7, 2.6 + Math.sqrt(ar) * .27)) * (.92 + .33 * r));
     const key = Math.floor(x / 768) + ',' + Math.floor(z / 768); let g = cell.get(key); if (!g) cell.set(key, g = { A: [], S: [], x: 0, y: 0, z: 0 }); g.A.push(x, y, z, an); g.S.push(w, d, H, r * .999 + sty + (flat ? 8 : 0)); g.x += x; g.y += y; g.z += z;
@@ -78,13 +79,13 @@ export class Cableway {
   constructor(scene, sh, L, kind) {                    // kind: group (Niederhorn), jig (two big cabins), loop (circulating gondolas)
     this.kind = kind; const pts = L.map(([x, z], i) => new THREE.Vector3(x, heightAt(x, z) + (i === 0 || i === L.length - 1 ? 7 : kind === 'jig' ? 30 : 15), z)), solids = [], cab = [];
     this.pts = pts; this.len = [0]; for (let i = 1; i < pts.length; i++) this.len.push(this.len[i - 1] + pts[i].distanceTo(pts[i - 1]));
-    pts.forEach((p, i) => { if (!i || i === pts.length - 1) return; const d = pts[i + 1].clone().sub(pts[i - 1]).setY(0).normalize(), a = Math.atan2(d.x, d.z), y = heightAt(p.x, p.z); solids.push(paint(at(new THREE.CylinderGeometry(.35, .6, p.y - y + 3, 12), p.x, (p.y + y - 3) / 2 + .3, p.z), 0x8d9593), paint(at(new THREE.BoxGeometry(7, .5, .6), p.x, p.y + .45, p.z, 0, a, 0), 0x7d8583)); });
+    pts.forEach((p, i) => { if (!i || i === pts.length - 1) return; if (W.kit) { const m = solo('pylon', scene, sh), d = pts[i + 1].clone().sub(pts[i - 1]); m.position.set(p.x, p.y - .1, p.z); m.rotation.y = Math.atan2(d.x, d.z); m.updateMatrixWorld(); m.sh.matrix.copy(m.matrixWorld); return; } const d = pts[i + 1].clone().sub(pts[i - 1]).setY(0).normalize(), a = Math.atan2(d.x, d.z), y = heightAt(p.x, p.z); solids.push(paint(at(new THREE.CylinderGeometry(.35, .6, p.y - y + 3, 12), p.x, (p.y + y - 3) / 2 + .3, p.z), 0x8d9593), paint(at(new THREE.BoxGeometry(7, .5, .6), p.x, p.y + .45, p.z, 0, a, 0), 0x7d8583)); });
     const lines = []; this.side = pts.map((p, i) => { const d = pts[Math.min(i + 1, pts.length - 1)].clone().sub(pts[Math.max(0, i - 1)]).setY(0).normalize(); return new THREE.Vector3(d.z, 0, -d.x).multiplyScalar(3); });
     for (const s of [1, -1]) for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < 12; j++) for (const t of [j / 12, (j + 1) / 12]) lines.push(...this.cable(i, t, s).toArray());
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', f32(lines, 3)); const l = new THREE.LineSegments(lg, material('varying vec3 vW; void main(){ vW = position; gl_Position = project(vW); }', 'varying vec3 vW; void main(){ gl_FragColor = vec4(aerial(vec3(.03)*(uSunC+uAmbT),vW), smoothstep(2500.,150.,distance(vW,uCam))*.85); }', { transparent: true, depthWrite: false })); l.frustumCulled = false; l.renderOrder = 5; scene.add(l);
     if (solids.length) put(merge(solids), scene, sh);
     const B = (w, h, d, x, y, z, c, g) => paint(at(new THREE.BoxGeometry(w, h, d), x, y, z), c, g); cab.push(B(1.9, .75, 2.1, 0, -4.1, 0, 0xb3121a, .5), B(1.8, 1.05, 2.0, 0, -3.2, 0, 0x10181c, .95), B(1.95, .16, 2.15, 0, -2.62, 0, 0xc9ced0, .4), B(.12, 2.6, .12, 0, -1.3, 0, 0x555b5d, .3), B(.35, .3, .9, 0, 0, 0, 0x444a4c, .3)); for (const x of [-.93, .93]) for (const z of [-1.02, 1.02]) cab.push(B(.09, 1.1, .09, x, -3.2, z, 0xb3121a, .4));
-    const g = merge(cab); if (kind === 'jig') g.scale(1.9, 1.35, 2.3); this.cabs = [...Array(kind === 'group' ? 8 : kind === 'jig' ? 2 : Math.min(40, Math.round(this.len.at(-1) / 110)))].map(() => put(g, scene, sh));
+    const g = merge(cab); if (kind === 'jig') g.scale(1.9, 1.35, 2.3); this.cabs = [...Array(kind === 'group' ? 8 : kind === 'jig' ? 2 : Math.min(40, Math.round(this.len.at(-1) / 110)))].map(() => W.kit ? solo('cabin', scene, sh) : put(g, scene, sh));
   }
   cable(i, t, s) { const a = this.pts[i], b = this.pts[i + 1], v = a.clone().lerp(b, t), d = a.distanceTo(b); v.y -= 4 * t * (1 - t) * d * .022; return v.add(this.side[i].clone().lerp(this.side[i + 1], t).multiplyScalar(s)); }
   update(t) {

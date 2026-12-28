@@ -4,22 +4,6 @@ import { U, W, material, rt } from './world.js';
 let s = 5; const rnd = () => (s = Math.imul(s ^ s >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0, (s >>> 0) / 4294967296);
 const f32 = (a, n) => new THREE.Float32BufferAttribute(a, n);
 
-// one Norway spruce, 1 unit tall: drooping branch cards around a trunk
-function spruce(seed, slim) {
-  s = seed; const p = [], n = [], uv = [], ao = [], ix = [];
-  const add = (v, nn, u, a) => { p.push(...v); n.push(...nn); uv.push(...u); ao.push(a); return p.length / 3 - 1; };
-  for (let k = 0; k < 2; k++) for (let i = 0; i <= 5; i++) { const a = i / 5 * 6.283, r = k ? .001 : .013, i0 = add([Math.cos(a) * r, k * .97 - (k ? 0 : .04), Math.sin(a) * r], [Math.cos(a), 0, Math.sin(a)], [-1, i / 5], .7); if (k && i) ix.push(i0 - 7, i0 - 6, i0, i0 - 7, i0, i0 - 1); }
-  const N = 27;
-  for (let w = 0; w < N; w++) {
-    const t = w / (N - 1), y = .07 + .89 * t ** .92, len = (slim * (1 - y) ** .82 + .022) * (.86 + rnd() * .28), m = w > N - 5 ? 5 : 7, ph = rnd() * 6.28;
-    for (let i = 0; i < m; i++) {
-      const a = ph + i / m * 6.283 + (rnd() - .5) * .45, L = len * (.78 + rnd() * .4), c = Math.cos(a), d = Math.sin(a), up = .10 + .5 * t, dr = (.42 - .5 * t) * L, wd = L * .56 + .014, roll = (rnd() - .5) * 1.1, yy = y + (rnd() - .5) * .025; let q = -1;
-      for (let j = 0; j <= 2; j++) { const e = j / 2, R = L * e, Y = yy + R * up * .4 - dr * e * e + (j === 2 ? L * .05 : 0);
-        for (let k = -1; k <= 1; k += 2) { const sx = k * wd * (.9 - .1 * e), h = Y + k * roll * wd * .5; const id = add([c * R - d * sx, h, d * R + c * sx], new THREE.Vector3(c * .75, .55 + t * .3, d * .75).normalize().toArray(), [k * .5 + .5, 1 - e * .98], (.42 + .58 * e) * (.72 + .28 * y)); if (k > 0) { if (q >= 0) ix.push(q - 1, q, id, q - 1, id, id - 1); q = id; } } }
-    }
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', f32(p, 3)); g.setAttribute('normal', f32(n, 3)); g.setAttribute('uv', f32(uv, 2)); g.setAttribute('ao', f32(ao, 1)); g.setIndex(ix); return g;
-}
 // a lowland broadleaf (lime, maple, beech): leaf sprays on a lumpy crown
 function broadleaf(seed) {
   s = seed; const p = [], n = [], uv = [], ao = [], ix = [], v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
@@ -58,8 +42,7 @@ const NEAR = 92;
 
 export class Flora {
   constructor(r, scene, shadowScene) {
-    W.needles.generateMipmaps = true; W.needles.minFilter = THREE.LinearMipmapLinearFilter; W.needles.needsUpdate = true;
-    const kinds = [spruce(11, .225), spruce(77, .18), broadleaf(5)], spray = leafSpray(), leaves = kinds.map((_, i) => ({ uLeaf: { value: i === 2 ? spray : W.needles } }));
+        const kinds = [W.nature.spruce0, W.nature.spruce1, broadleaf(5)], spray = leafSpray(), leaves = kinds.map((_, i) => ({ uLeaf: { value: i === 2 ? spray : W.needles } }));
     // bake both spruces into an impostor atlas (albedo+alpha, normal+occlusion)
     const A = [0, 1].map(() => new THREE.WebGLRenderTarget(1536, 1024, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, samples: 4 })), cam = new THREE.Camera();
     [0, 1].forEach(pass => {
@@ -114,43 +97,42 @@ export class Flora {
     this.gu = { uB: { value: new THREE.Vector2() }, uR: { value: 24 } };
     this.gmat = material(common('.22') + /* glsl */`attribute vec3 aB; varying vec3 vW,vC,vN; varying float vT; void main(){
       gl_Position = vec4(2.,2.,2.,1.); vec3 P,h; float k; if (!spot(P,h,k)) return; float a = h.z*6.28, c = cos(a), s = sin(a), pt = texture(uNz,P.xz/23.).a;
-      float H = mix(.16,.42,h.y*h.y)*(.55+.95*pt)*k; vec3 p = vec3(position.x, position.y*H, position.z); p.xz += vec2(cos(aB.y),sin(aB.y))*aB.z*H; p.xz = mat2(c,s,-s,c)*p.xz*vec2(mix(.7,1.2,pt));
+      float H = mix(.07,.20,h.y*h.y)*(.6+.9*pt)*k; vec3 p = vec3(position.x, position.y*H, position.z); p.xz += vec2(cos(aB.y),sin(aB.y))*aB.z*H; p.xz = mat2(c,s,-s,c)*p.xz*vec2(mix(.7,1.2,pt));
       float t = aB.x, wv = texture(uNz,P.xz/70.-vec2(uT*.045*uWind,uT*.02)).g; p.xz += normalize(vec2(1.,.4))*(wv-.35)*t*t*H*(.55+.6*uWind); 
       vec3 g = grassTint(P.xz,P.y); vC = mix(g*.62, g*mix(vec3(1.35,1.42,1.1),vec3(1.9,1.65,1.0),step(.72,fract(aB.y*.37+h.x))*.8), t); vT = t; vN = normalize(vec3(-s*.35,1.,c*.35)+vec3(cos(aB.y),0.,sin(aB.y))*.35); vW = P+p; gl_Position = project(vW); }`,
       /* glsl */`varying vec3 vW,vC,vN; varying float vT; void main(){ vec3 V = normalize(vW-uCam); float sh = shadeAt(vW)*cloudShadow(vW)*shadowMap(vW,.7);
         vec3 c = vC*(uSunC*(max(dot(normalize(vN),uSun),0.)*.85+.15)*sh + ambient(vec3(0,1,0))*(.35+.65*vT) + uSunC*sh*pow(max(dot(V,uSun),0.),4.)*.8*vT) * (1.-uWet*.25);
         gl_FragColor = vec4(aerial(c,vW),1.); }`, { surf: true, side: THREE.DoubleSide, uniforms: this.gu });
     this.gbase = g; this.gmesh = mesh(inst(g, 170), this.gmat, 1); scene.add(this.gmesh);
-    // alpine flowers
-    this.fu = { uB: { value: new THREE.Vector2() }, uR: { value: 30 } };
-    const fq = new THREE.PlaneGeometry(1, 1); this.fmesh = mesh(inst(fq, 70), material(common('.8') + /* glsl */`varying vec2 vU; varying vec3 vW,vC; varying float vK; void main(){
-      gl_Position = vec4(2.,2.,2.,1.); vec3 P,h; float k; if (!spot(P,h,k) || k < .3) return; float pt = texture(uNz,P.xz/33.+.4).r; if (h.x > smoothstep(.35,.75,pt)*.9) return;
-      float r = mix(.011,.021,h.y), sp = floor(fract(pt*7.+h.z*1.6)*4.); vC = sp < 1. ? vec3(.86,.60,.03) : sp < 2. ? vec3(.85,.85,.82) : sp < 3. ? vec3(.13,.12,.62) : vec3(.62,.12,.42); vK = sp;
-      vec3 v = normalize(uCam-P), n = normalize(vec3(0.,1.,0.)*.8+v*.6), x = normalize(cross(vec3(0.,0.,1.),n)), y = cross(n,x); vec3 q = P+vec3(0.,mix(.10,.26,h.y)*k,0.); q.xz += vec2(.02)*sin(uT*2.+h.x*9.)*uWind; r *= 1.+distance(P,uCam)*.05;
-      vU = uv*2.-1.; vW = q+(x*position.x+y*position.y)*2.*r; gl_Position = project(vW); }`,
-      /* glsl */`varying vec2 vU; varying vec3 vW,vC; varying float vK; void main(){ float r = length(vU), a = atan(vU.y,vU.x), p = .62+.36*abs(cos(a*(vK<1.?4.:2.5))); if (r > p) discard; vec3 c = mix(vK>2.5?vec3(.5,.1,.3):vec3(.8,.5,.04), vC, smoothstep(.18,.26,r))*(.6+.4*r);
-        gl_FragColor = vec4(aerial(c*(uSunC*.8*shadeAt(vW)*cloudShadow(vW)*shadowMap(vW,.7)+ambient(vec3(0,1,0))),vW),1.); }`, { surf: true, side: THREE.DoubleSide, uniforms: this.fu }), 1); scene.add(this.fmesh);
+    // tufts, herbs and flowers rendered from Blender models (src/blender/ground.py): three crossed cards each
+    this.fu = { uB: { value: new THREE.Vector2() }, uR: { value: 30 }, uHb: { value: W.plants } }; const cp = [], cu = [], ci = [];
+    for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3, c = Math.cos(a), d = Math.sin(a), o = k * 4; for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { cp.push((u - .5) * c, v, (u - .5) * d); cu.push(u, v); } ci.push(o, o + 1, o + 2, o, o + 2, o + 3); }
+    const cg = this.cards = new THREE.BufferGeometry(); cg.setAttribute('position', f32(cp, 3)); cg.setAttribute('uv', f32(cu, 2)); cg.setIndex(ci);
+    this.fmesh = mesh(inst(cg, 90), material(common('.5') + /* glsl */`varying vec3 vW,vC; varying vec2 vU; varying float vT; flat varying float vG; void main(){
+      gl_Position = vec4(2.,2.,2.,1.); vec3 P,h; float k; if (!spot(P,h,k)) return; vec2 cell = uB+aC; float a = texture(uNz,P.xz/27.+.4).r, b = texture(uNz,P.xz/19.+.7).b, r = hash(cell+3.3), hb = texture(uNz,P.xz/9.).g;
+      float id = r < .60 ? (hb > .52 ? 1. : 0.) : r < .72 ? 6. : a > .56 ? (r < .86 ? 2. : 5.) : b > .54 ? (r < .88 ? 3. : 2.) : r < .80 ? 5. : r < .85 ? 4. : 0.; if (id < 1.5 && hash(cell+8.1) > .35+.9*hb) return;
+      float S = mix(.30,.56,h.x)*(.55+.45*k)*(id < .5 ? .85 : 1.), t = h.z*6.28, c = cos(t), s = sin(t); vec3 p = position*S; p.xz = mat2(c,s,-s,c)*p.xz; float wv = texture(uNz,P.xz/70.-vec2(uT*.045*uWind,uT*.02)).g; p.xz += normalize(vec2(1.,.4))*((wv-.35)*.35+sin(uT*2.1+h.x*19.)*.03)*position.y*position.y*S*(.5+.6*uWind);
+      vU = vec2((mod(id,4.)+uv.x*.98+.01)/4., (floor(id/4.)+1.-uv.y*.985)/2.); vT = uv.y; vG = id; vec3 g = grassTint(P.xz,P.y); vC = g/max(dot(g,vec3(.3,.6,.1)),.004); vW = P+p-vec3(0.,.015,0.); gl_Position = project(vW); }`,
+      /* glsl */`uniform sampler2D uHb; varying vec3 vW,vC; varying vec2 vU; varying float vT; flat varying float vG; void main(){ vec4 q = texture(uHb,vU); float a = (q.a-.38)/max(fwidth(q.a),.02)+.5; if (a < .4) discard; vec3 c = pow(q.rgb,vec3(2.2)), V = normalize(vW-uCam); float l = dot(c,vec3(.3,.6,.1)), grn = smoothstep(.02,.10,(c.g-max(c.r*.92,c.b))/max(l,.01)); c = mix(c, l*vC, .35+.45*grn*(1.-smoothstep(.3,.5,max(c.r,c.b)))) * mix(1., .62, grn);
+        float sh = shadeAt(vW)*cloudShadow(vW)*shadowMap(vW,.7); c *= mix(.5,1.12,smoothstep(0.,.35,vT)); gl_FragColor = vec4(aerial(c*(uSunC*sh*(.30+.55*max(uSun.y,0.)) + ambient(vec3(0.,1.,0.))*.9 + uSunC*sh*pow(max(dot(V,uSun),0.),4.)*.7*vT)*(1.-uWet*.25),vW),clamp(a,0.,1.)); }`, { surf: true, side: THREE.DoubleSide, alphaToCoverage: true, uniforms: this.fu }), 1); scene.add(this.fmesh);
   }
   // limestone boulders lying about the alp
   boulders(scene, shadowScene) {
-    const g = new THREE.IcosahedronGeometry(1, 2), P = g.attributes.position, v = new THREE.Vector3(), n3 = (x, y, z) => Math.sin(x * 2.1 + y * 1.3) * Math.cos(z * 1.9 - x * .7) + .5 * Math.sin(y * 4.3 + z * 3.1 + 1) + .3 * Math.sin(x * 7.7 - z * 6.1);
-    for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).normalize(); const f = Math.max(Math.abs(v.x + .2 * v.y), Math.abs(v.y * 1.1), Math.abs(v.z - .3 * v.x)); v.multiplyScalar((.72 / f * .55 + .45) * (1 + .13 * n3(v.x, v.y, v.z))); P.setXYZ(i, v.x, v.y * .72, v.z); }
-    g.deleteAttribute('normal'); g.deleteAttribute('uv'); const q = new Map(); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < P.count; i++) { const k = [P.getX(i), P.getY(i), P.getZ(i)].map(a => a.toFixed(3)).join(), t = q.get(k) || new THREE.Vector3(); t.add(v.fromBufferAttribute(N, i)); q.set(k, t); } for (let i = 0; i < P.count; i++) { const t = q.get([P.getX(i), P.getY(i), P.getZ(i)].map(a => a.toFixed(3)).join()); v.copy(t).normalize(); N.setXYZ(i, v.x, v.y, v.z); }
-    const u = this.bu = { uB: { value: new THREE.Vector2() } }, vs = /* glsl */`attribute vec2 aC; uniform vec2 uB; varying vec3 vW,vN,vO; varying float vS; void main(){ gl_Position = vec4(2.,2.,2.,1.); vec2 cell = uB+aC; vec3 h = hash3(cell+91.); vec2 p = (cell+h.xy)*7.; float d = distance(p,uCam.xz); if (d > 130. || unseen(p, 4.) || inside(uW0,p,60.) < 1.) return;
+    const u = this.bu = { uB: { value: new THREE.Vector2() } }, vs = /* glsl */`attribute vec2 aC; uniform vec2 uB; varying vec3 vW,vN,vO; varying float vS; void main(){ gl_Position = vec4(2.,2.,2.,1.); vec2 cell = uB+aC; vec3 h = hash3(cell+91.); if (floor(hash(cell+13.)*3.) != KIND) return; vec2 p = (cell+h.xy)*7.; float d = distance(p,uCam.xz); if (d > 130. || unseen(p, 4.) || inside(uW0,p,60.) < 1.) return;
       vec2 t = (p-uW0.xy)/uW0.z; vec4 m = textureLod(uMa,vec3(t,0.),0.); if (m.b > .2 || m.a*25.5 < 4. || textureLod(uP0,t,0.).r*12.75 < 1.6+h.x || textureLod(uMb,vec3(t,0.),0.).r > .06) return; float k = texture(uNz,p/140.).g; if (h.z > (.02+.32*m.g+.22*smoothstep(.55,.8,k))*smoothstep(900.,1500.,alp(hLin(uH0,uW0,p)))) return;
-      float r = hash(cell+4.), S = mix(.10,.95,r*r*r)*smoothstep(130.,95.,d), a = h.x*50., c = cos(a), s = sin(a); mat2 R = mat2(c,s,-s,c); vec3 q = position*vec3(1.+h.y*.6,.75+.5*h.x,1.)*S; q.xz = R*q.xz; vN = normal; vN.xz = R*vN.xz; vW = vec3(p.x, groundNear(p)+S*.16, p.y)+q; vO = q+h*9.; vS = S; gl_Position = project(vW); }`;
-    const ge = inst(g, 38); this.bmesh = mesh(ge, material(vs, /* glsl */`uniform sampler2DArray uCol,uNor; varying vec3 vW,vN,vO; varying float vS; void main(){ vec3 n = normalize(vN), w = pow(abs(n),vec3(4.)); w /= w.x+w.y+w.z; vec3 p = vO/1.7;
+      float r = hash(cell+4.), S = mix(.10,.95,r*r*r)*smoothstep(130.,95.,d), a = h.x*50., c = cos(a), s = sin(a); mat2 R = mat2(c,s,-s,c); vec3 q = position*vec3(1.+h.y*.6,.75+.5*h.x,1.)*S; q.xz = R*q.xz; vN = normal; vN.xz = R*vN.xz; vW = vec3(p.x, groundNear(p)+S*.10, p.y)+q; vO = q+h*9.; vS = S; gl_Position = project(vW); }`;
+    this.bmesh = new THREE.Group(); this.bsh = new THREE.Group(); scene.add(this.bmesh); shadowScene.add(this.bsh); for (const i of [0, 1, 2]) { const ge = inst(W.nature['rock' + i], 38), defines = { KIND: i + '.' }; this.bmesh.add(mesh(ge, material(vs, /* glsl */`uniform sampler2DArray uCol,uNor; varying vec3 vW,vN,vO; varying float vS; void main(){ vec3 n = normalize(vN), w = pow(abs(n),vec3(4.)); w /= w.x+w.y+w.z; vec3 p = vO/1.7;
       vec3 c = (texture(uCol,vec3(p.zy,3.)).rgb*w.x+texture(uCol,vec3(p.xz,3.)).rgb*w.y+texture(uCol,vec3(p.xy,3.)).rgb*w.z)*vec3(1.5,1.46,1.42), b = (texture(uNor,vec3(p.zy,2.)).rgb*w.x+texture(uNor,vec3(p.xz,2.)).rgb*w.y+texture(uNor,vec3(p.xy,2.)).rgb*w.z)*2.-1.; n = normalize(n+vec3(b.x,b.y*.3,b.y)*.8);
       c = mix(c, grassTint(vW.xz,vW.y)*.8, smoothstep(.6,.95,n.y)*smoothstep(.45,.7,texture(uNz,vO.xz/3.).r)*.7); c = mix(c, vec3(.84,.87,.91), snowAt(vW,vec3(0,1,0))*smoothstep(.25,.6,n.y)); c *= 1.-uWet*.4; float nl = max(dot(n,uSun),0.);
-      gl_FragColor = vec4(aerial(c*(uSunC*nl*shadeAt(vW)*cloudShadow(vW)*shadowMap(vW+n*.04,nl)+ambient(n)*.85),vW),1.); }`, { surf: true, uniforms: u }), 1); scene.add(this.bmesh); this.bsh = mesh(ge, material(vs, 'varying vec3 vW,vN,vO; varying float vS; void main(){ gl_FragColor = vec4(1.); }', { surf: true, uniforms: u, defines: { SHADOW: '' } })); shadowScene.add(this.bsh);
+      gl_FragColor = vec4(aerial(c*(uSunC*nl*shadeAt(vW)*cloudShadow(vW)*shadowMap(vW+n*.04,nl)+ambient(n)*.85),vW),1.); }`, { surf: true, uniforms: u, defines }), 1)); this.bsh.add(mesh(ge, material(vs, 'varying vec3 vW,vN,vO; varying float vS; void main(){ gl_FragColor = vec4(1.); }', { surf: true, uniforms: u, defines: { ...defines, SHADOW: '' } }))); }
   }
-  quality(q) { const n = [100, 185, 260][q]; this.gmesh.geometry = inst(this.gbase, n); this.gu.uR.value = n * .22 * .62; this.gn = n; }
+  quality(q) { const m = [56, 96, 140][q]; this.fmesh.geometry = inst(this.cards, m); this.fu.uR.value = m * .5 * .62; const n = [100, 185, 260][q]; this.gmesh.geometry = inst(this.gbase, n); this.gu.uR.value = n * .22 * .62; this.gn = n; }
   update(cam, fwd, agl) {
     this.uB.value.set(Math.floor(cam.x / 6.5), Math.floor(cam.z / 6.5));
     for (const r of this.rings) r.u.value.set(Math.floor(cam.x / 6.5 / r.k), Math.floor(cam.z / 6.5 / r.k));
     this.bu.uB.value.set(Math.floor(cam.x / 7), Math.floor(cam.z / 7)); this.bmesh.visible = this.bsh.visible = agl < 120;
     const f = Math.hypot(fwd.x, fwd.z) || 1, R = this.gu.uR.value, o = R * .55; this.gu.uB.value.set(Math.round((cam.x + fwd.x / f * o) / .22), Math.round((cam.z + fwd.z / f * o) / .22));
-    this.fu.uB.value.set(Math.round((cam.x + fwd.x / f * 14) / .8), Math.round((cam.z + fwd.z / f * 14) / .8));
+    const e = this.fu.uR.value * .55; this.fu.uB.value.set(Math.round((cam.x + fwd.x / f * e) / .5), Math.round((cam.z + fwd.z / f * e) / .5));
     this.gmesh.visible = this.fmesh.visible = agl < 14 && U.uSnow.value < .97;
   }
 }

@@ -7,6 +7,7 @@ import { Walk, Ride, Fly } from './modes.js';
 import { Sound } from './sound.js';
 import { Person, Rider } from './people.js';
 import { Photo, credit } from './photo.js';
+import { Kit } from './kit.js';
 import { t, lang, setLang, paintText } from './i18n.js';
 
 // To add a place: bake its region into data/<set>/ (src/build2.py) and add an entry. Points are [lat, lon, metres above sea].
@@ -117,7 +118,7 @@ function furnish() {
   o.houses = buildings(a, b); bridges(a, b); landmarks(a, b); falls(a); o.movers = (m.trains || []).filter(t => t.pts.length > 9).map(t => new Train(a, b, t));
   const pairs = q => Array.from({ length: q.length / 2 }, (_, i) => [q[i * 2], q[i * 2 + 1]]);
   if (m.gondola) o.movers.push(new Cableway(a, b, m.gondola[0], 'group')); for (const [k, ...q] of m.cables || []) o.movers.push(new Cableway(a, b, pairs(q), k === 1 ? 'jig' : 'loop'));
-  o.terrain.box.clear(); o.sunShadow.reset(); $('#peaks').textContent = '';
+  o.kit = W.kit ? new Kit(a, b) : null; o.terrain.box.clear(); o.sunShadow.reset(); $('#peaks').textContent = '';
   o.tags = m.peaks.map(([n, e, x, z, up]) => { const d = document.createElement('div'); d.innerHTML = '<b></b><i></i>'; $('#peaks').append(d); return { e: d, n, h: e, x, z, y: heightAt(x, z) + (up || 30), near: up }; }); tagText();
 }
 const num = v => v.toLocaleString(lang === 'vi' ? 'vi-VN' : 'en-GB');
@@ -198,7 +199,7 @@ function frame(dt, snap) {
   U.uCam.value.copy(c.pos); M4.makeRotationFromQuaternion(c.q).invert(); U.uPV.value.multiplyMatrices(cam.projectionMatrix, M4); M5.copy(U.uPV.value).invert(); o.clouds.u.uIPV.value.copy(M5); o.sky.dome.m.uniforms.uIPV.value.copy(M5); const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(c.q); o.clouds.u.uFwd.value.copy(fwd);
   o.frustum.setFromProjectionMatrix(M5.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); o.frustum.planes[4].constant = 1e9; o.frustum.planes[5].constant = 1e9;
   const agl = c.pos.y - heightAt(c.pos.x, c.pos.z); o.photo.update(c.pos, agl);
-  o.n = o.terrain.update(c.pos, o.frustum, Q[st.q].lod); o.flora.update(c.pos, fwd, agl); o.houses.update(c.pos, [5500, 9000, 12000][st.q]); for (const m of o.movers) m.update(o.t); o.rain.update({ ...w, fall: w.fall * THREE.MathUtils.smoothstep(w.base + 500 - c.pos.y, 0, 400) }, o.vel, 2 * Math.tan(cam.fov * Math.PI / 360) / canvas.height);
+  o.n = o.terrain.update(c.pos, o.frustum, Q[st.q].lod); o.flora.update(c.pos, fwd, agl); o.houses.update(c.pos, [5500, 9000, 12000][st.q]); for (const m of o.movers) m.update(o.t); o.kit?.update(o.t, c.pos, fwd); o.rain.update({ ...w, fall: w.fall * THREE.MathUtils.smoothstep(w.base + 500 - c.pos.y, 0, 400) }, o.vel, 2 * Math.tan(cam.fov * Math.PI / 360) / canvas.height);
   o.sunShadow.update(R);
   const lit = U.uSunC.value.y > .02 && agl < 500; U.uSMon.value = +lit;
   if (lit) { const f = 60, sz = 180 / Q[st.q].sh, C = U.uSMc.value.copy(c.pos).addScaledVector(X.set(fwd.x, 0, fwd.z).normalize(), f), L = U.uSun.value, or = o.ortho; or.position.set(0, 0, 0); or.up.set(0, 1, 0); M4.lookAt(L, X.set(0, 0, 0), or.up); const inv = M4.clone().invert(), q = C.clone().applyMatrix4(inv); q.x = Math.round(q.x / sz) * sz; q.y = Math.round(q.y / sz) * sz; C.copy(q.applyMatrix4(M4)); or.position.copy(L).multiplyScalar(350); or.quaternion.setFromRotationMatrix(M4); or.updateMatrixWorld(); or.updateProjectionMatrix(); U.uSM.value.multiplyMatrices(or.projectionMatrix, or.matrixWorldInverse); R.setRenderTarget(o.smap); R.clear(); R.render(o.shadow, or); }

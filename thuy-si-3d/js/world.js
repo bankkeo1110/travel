@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { loadKit, loadNature } from './kit.js';
 import { COMMON, LIGHT, SURF } from './glsl.js';
 import { heights } from './photo.js';
 
@@ -45,7 +46,7 @@ function dataTex(data, w, h, format, type, o = {}) {
   if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.needsUpdate = true; return t;
 }
-function arrayTex(layers, n, ch, o = {}) {
+export function arrayTex(layers, n, ch, o = {}) {
   const d = new Uint8Array(n * n * ch * layers.length); layers.forEach((l, i) => d.set(l, i * n * n * ch));
   const t = new THREE.DataArrayTexture(d, n, n, layers.length); t.format = FMT[ch]; t.type = THREE.UnsignedByteType; t.unpackAlignment = 1; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8;
   if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (o.srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;
@@ -66,9 +67,9 @@ async function fetchAll(jobs, progress) {
   let done = 0; return Promise.all(jobs.map(async ([u, as]) => { const r = await fetch(u); if (!r.ok) throw new Error(`Không tải được ${u} (${r.status})`); const b = await r[as](); progress(++done / jobs.length); return b; }));
 }
 export async function loadSurfaces() {
-  const tex = { uCol: ['grass', 'meadow', 'gravel', 'rock', 'snow'], uNor: ['grass_n', 'gravel_n', 'rock_n', 'snow_n'] }, names = Object.values(tex).flat(), blobs = await fetchAll([...names.map(k => [`data/tex/${k}.jpg`, 'blob']), ['data/tex/needles.webp', 'blob']], () => {});
-  const pics = Object.fromEntries(await Promise.all(names.map(async (k, i) => [k, await createImageBitmap(blobs[i])]))), leaf = await createImageBitmap(blobs.at(-1), { premultiplyAlpha: 'none' });
-  W.needles = new THREE.Texture(leaf); W.needles.flipY = false; W.needles.anisotropy = 8;
+  const tex = { uCol: ['turf', 'meadow', 'trail', 'rock', 'snow'], uNor: ['turf_n', 'trail_n', 'rock_n', 'snow_n'] }, names = Object.values(tex).flat(), blobs = await fetchAll([...names.map(k => [`data/tex/${k}.jpg`, 'blob']), ['data/kit/spruce.webp', 'blob'], ['data/kit/plants.webp', 'blob']], () => {});
+  const pics = Object.fromEntries(await Promise.all(names.map(async (k, i) => [k, await createImageBitmap(blobs[i])]))), [leaf, herb] = await Promise.all(blobs.slice(-2).map(b => createImageBitmap(b, { premultiplyAlpha: 'none' }))), tx = i => { const t = new THREE.Texture(i); t.flipY = false; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
+  W.needles = tx(leaf); W.plants = tx(herb); W.nature = await loadNature();
   const S = 1024, c2 = Object.assign(document.createElement('canvas'), { width: S, height: S }).getContext('2d', { willReadFrequently: true });
   for (const [u, l] of Object.entries(tex)) U[u].value = arrayTex(l.map(k => { c2.drawImage(pics[k], 0, 0, S, S); return c2.getImageData(0, 0, S, S).data; }), S, 4, { repeat: true, srgb: u === 'uCol' });
 }
@@ -83,12 +84,14 @@ function street(h, b) {
 }
 export async function loadRegion(loc, progress) {
   const names = ['near_h','mid_h','far_h','near_a','near_b','near_p','mid_a','mid_b','far_a'].map(n => `data/${loc}/${n}.png`);
+  const kit = loc === 'niederhorn' ? loadKit().catch(e => console.error(e)) : 0;   // the summit still stands without its models
   const [meta, ...bufs] = await fetchAll([[`data/${loc}/meta.json`, 'json'], ...names.map(n => [n, 'arrayBuffer'])], progress);
   const px = []; for (const b of bufs) px.push(await png(b));
   for (const k of ['uH0', 'uH1', 'uH2', 'uN0', 'uN1', 'uN2', 'uMa', 'uMb', 'uP0', 'uM2']) U[k].value?.dispose();
   W.meta = meta; W.set = loc; W.lake = U.uLake.value = meta.lake ?? 558; W.decks = []; U.uBio.value.set(...meta.bio || [1, 0, 4300]); U.uTint.value.set(...meta.tint || [1, 1, 1]); U.uLeafy.value = meta.leafy || 0; U.uWild.value = meta.town === 1 ? .75 : +!!meta.bio;   /* 1: nothing mapped, .75: mapped, but trees follow the photograph */ const hs = meta.hs || 10;
   const fine = await Promise.all([heights(meta, meta.win.near, 2048, 13), heights(meta, meta.win.mid, 2048, 11)].map(q => q.catch(() => null)));   // real detail where the network allows it
   if (meta.town && fine[0]) street(fine[0], px[4].data);
+  W.kit = !!await kit;
   ['near', 'mid', 'far'].forEach((k, i) => {
     const { data, w } = px[i], n = fine[i] ? 2048 : w, h = fine[i] || new Float32Array(n * n); W.n[i] = n; if (!fine[i]) for (let j = 0; j < h.length; j++) h[j] = (data[j * 2] << 8 | data[j * 2 + 1]) / hs;
     W.H[i] = h; W.win[i] = meta.win[k]; U['uW' + i].value.set(...meta.win[k]);
@@ -191,9 +194,9 @@ void main(){
   float near = 1. - smoothstep(60., 260., d), mid_ = 1. - smoothstep(400., 2600., d);
 
   // --- meadow
-  vec3 gt = grassPlain(p, P.y), det = texture(uCol,vec3(p/2.3,0.)).rgb / vec3(.127,.162,.031);
+  vec3 gt = grassPlain(p, P.y), det = texture(uCol,vec3(p/2.3,0.)).rgb / vec3(.101,.143,.029);
   vec3 mead = texture(uCol,vec3(p/5.7 + b.xy*.3,1.)).rgb / vec3(.30,.31,.11);
-  vec3 alb = gt * mix(vec3(1.), mix(det, mead, smoothstep(.35,.7,c.g)*.75), mid_*.8);
+  vec3 alb = gt * mix(vec3(1.), mix(det, mead, smoothstep(.35,.7,c.g)*.45*(1.-near*.6)), mid_*.8);
   alb *= .82 + .36*b.g; alb = mix(alb, vec3(.040,.066,.017)*(.7+.6*f.g), smoothstep(.60,.76,b.a*.5+c.g*.5)*.5);   // dwarf shrubs
   alb = mix(alb, vec3(.21,.16,.085)*(.6+.8*f.g), smoothstep(.80,.95,c.a*.5+f.r*.5)*.5);
   if (m.field > .045 && m.field < .065) { alb = vec3(.50,.425,.31)*(.82+.32*c.g); }            // sand
@@ -223,17 +226,17 @@ void main(){
   }
   // --- settlement seen from far, trails, roads
   alb = mix(alb, mix(vec3(.16,.10,.075), vec3(.36,.34,.31), step(.5,f.g)), m.built * smoothstep(3500.,9000.,d) * .55);
-  float edge = (c.b-.5)*1.3 + (f.g-.5)*.9, tw = 1. - smoothstep(.75, 1.75, m.trail + edge*.45);
+  float edge = (c.b-.5)*1.3 + (f.g-.5)*.9, tw = 1. - smoothstep(.72, 1.22, m.trail + edge*.38);
   float pathFade = 1.-smoothstep(1500.,5000.,d);
-  vec3 grav = texture(uCol,vec3(p/1.9,2.)).rgb * vec3(.42,.36,.285) * (.65+.6*c.g);
+  vec3 grav = texture(uCol,vec3(p/1.9,2.)).rgb * vec3(1.05,1.08,1.16) * (.72+.5*c.g);
   alb = mix(alb, grav, tw*.92*pathFade); dn = mix(dn, (texture(uNor,vec3(p/1.9,1.)).rg-.5)*.9*near, tw);
   float rw = 1. - smoothstep(2.1, 3.3, m.road + edge*.25); alb = mix(alb, vec3(.115,.113,.11)*(.8+.4*f.g), rw*pathFade);
-  if (m.paved > .01) { vec3 st = texture(uCol,vec3(p/1.1,2.)).rgb * vec3(.40,.385,.36) * (.75+.35*c.g); alb = mix(alb, st, m.paved*(1.-can)); dn = mix(dn, vec2(0.), m.paved*.6); }
+  if (m.paved > .01) { vec3 st = vec3(dot(texture(uCol,vec3(p/1.1,2.)).rgb,vec3(.4,.4,.2)))*vec3(1.32,1.27,1.19) * (.75+.35*c.g); alb = mix(alb, st, m.paved*(1.-can)); dn = mix(dn, vec2(0.), m.paved*.6); }
   alb = mix(alb, vec3(.17,.17,.155)*(.7+.6*f.g), smoothstep(.02,.35,m.built)*(1.-can)*.55*(1.-m.paved)*(1.-smoothstep(2500.,6000.,d)));   // yards
   can *= 1.-max(tw,rw);
   // --- the photograph, sharpened close by with the texture of whatever grows or lies there
   if (ph.a > .003) {
-    float kn = 1. - smoothstep(25., 420., d); vec3 D = mix(mix(det, mead, smoothstep(.35,.7,c.g)*.75), rkD, rk); D = clamp(mix(vec3(dot(D,vec3(.3,.6,.1))), D, .35), .25, 2.4);
+    float kn = 1. - smoothstep(25., 420., d); vec3 D = mix(mix(det, mead, smoothstep(.35,.7,c.g)*.45*(1.-near*.6)), rkD, rk); D = clamp(mix(vec3(dot(D,vec3(.3,.6,.1))), D, .35), .25, 2.4);
     vec3 q = ph.rgb * mix(vec3(1.), D, kn*.85); q = mix(q, alb, .5*(1.-smoothstep(12.,110.,d)));
     if (uPg.x > 1.) q *= mix(1., (.6+.8*c.g)*(.8+.4*f.g), .8*(1.-smoothstep(1500.,6000.,d)));      // 10 m pixels need some grain
     if (steep > .003) { vec3 w = photo(p, vec2(90.,0.), vec2(0.,90.)).rgb; w = mix(w, vec3(.19,.175,.15), .5*smoothstep(.13,.05,dot(w,vec3(.3,.6,.1))) + .2);
