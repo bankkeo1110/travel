@@ -6,6 +6,7 @@ Live: https://travel-ten-phi-38.vercel.app — the address holds the scene, for 
 
 - `thuy-si-3d/` the static site, no build step. Run it with any web server, e.g. `python3 -m http.server -d thuy-si-3d`.
 - `src/` the Python and C scripts that baked `thuy-si-3d/data/` (their input data is not included).
+- `src/blender/` the models of the Niederhorn and the plants for every place, made in Blender: `pip install bpy`, then `python bough.py`, `ground.py`, `nature.py`, `layers.py`, `summit.py`.
 
 While it runs, the page streams real aerial or satellite photographs and finer heights (`thuy-si-3d/js/photo.js`). Without those servers it falls back to the data in this repository.
 
@@ -14,4 +15,4 @@ While it runs, the page streams real aerial or satellite photographs and finer h
 
 Outside the Swiss and Vietnamese places there are no 3D buildings, and trees and routes are modelled. Vietnamese building heights are estimates, and only the largest and nearest footprints are drawn.
 
-Data: Copernicus WorldDEM-90 © DLR e.V. and Airbus Defence and Space GmbH, © OpenStreetMap contributors (ODbL), ambientCG (CC0), ez-tree (MIT). See `thuy-si-3d/data/*/SOURCES.txt`.
+Data: Copernicus WorldDEM-90 © DLR e.V. and Airbus Defence and Space GmbH, © OpenStreetMap contributors (ODbL), ambientCG (CC0). See `thuy-si-3d/data/*/SOURCES.txt`.
