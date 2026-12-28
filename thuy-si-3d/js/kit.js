@@ -75,7 +75,8 @@ export class Kit {
   }
   update(t, cam, fwd) {
     for (const o of this.m) {                        // only what is near enough and not behind the camera
-      let n = 0, d0 = 1e9; for (const q of o.l) { const x = q[0] - cam.x, y = q[1] - cam.y, z = q[2] - cam.z, d = Math.hypot(x, y, z), r = o.r * Math.max(q[4], q[5]); if (d > o.far || x * fwd.x + y * fwd.y + z * fwd.z < -r - 25) continue; o.I.array.set(q.slice(0, 4), n * 4); o.J.array.set(q.slice(4), n * 4); d0 = Math.min(d0, d - r); n++; }
+      let n = 0, d0 = 1e9; if (!(o.k.startsWith('cow') && U.uSnow.value > .4)) for (const q of o.l) {   // the herd goes down before the snow
+        const x = q[0] - cam.x, y = q[1] - cam.y, z = q[2] - cam.z, d = Math.hypot(x, y, z), r = o.r * Math.max(q[4], q[5]); if (d > o.far || x * fwd.x + y * fwd.y + z * fwd.z < -r - 25) continue; o.I.array.set(q.slice(0, 4), n * 4); o.J.array.set(q.slice(4), n * 4); d0 = Math.min(d0, d - r); n++; }
       o.a.visible = n > 0; o.h.visible = n > 0 && d0 < 220; o.g.instanceCount = n; o.I.needsUpdate = o.J.needsUpdate = true;
     }
     for (const { m, i } of this.fly) { const a = t * .045 * (i % 2 ? -1 : 1) + i * 2.1, R = 130 + i * 60, cx = [60, -190, 420][i], cz = [230, 170, 160][i], s = i % 2 ? -1 : 1; m.position.set(cx + Math.cos(a) * R, 1990 + i * 28 + Math.sin(t * .05 + i) * 22, cz + Math.sin(a) * R); m.rotation.set(0, -a + (s > 0 ? 0 : Math.PI), .30 * s, 'YXZ'); m.updateMatrixWorld(); m.sh.matrix.copy(m.matrixWorld); }
