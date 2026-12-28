@@ -54,7 +54,7 @@ export class Flora {
      const uB = { value: new THREE.Vector2() }; this.uB = uB;
     kinds.forEach((g, i) => {
       const vs = /* glsl */`attribute vec2 aC; attribute float ao; uniform vec2 uB; varying vec2 vU; varying vec3 vN,vW,vH,vP; varying float vA,vK;` + PLACE + /* glsl */`void main(){
-        vec2 cell = uB+aC; vec3 P,h; float S; gl_Position = vec4(2.,2.,2.,1.); if (!place(cell,P,S,h) || kindOf(h,P.y) != ${i}. || distance(P,uCam) > ${NEAR}.) return;
+        vec2 cell = uB+aC; vec3 P,h; float S; gl_Position = vec4(2.,2.,2.,1.); if (distance((cell+.5)*6.5, uCam.xz) > ${NEAR + 5}.${i < 2 ? ` || step(.6, hash3(cell+17.3).y) != ${i}.` : ''}) return; if (!place(cell,P,S,h) || kindOf(h,P.y) != ${i}. || distance(P,uCam) > ${NEAR}.) return;
         float a = h.x*40., c = cos(a), s = sin(a); mat2 R = mat2(c,s,-s,c); ${i === 2 ? 'S *= .82;' : ''} vec3 p = position*S; p.xz = R*p.xz; vN = normal; vN.xz = R*vN.xz;
         float w = position.y*position.y; p.xz += vec2(sin(uT*1.1+h.x*9.), cos(uT*.9+h.y*9.))*w*S*.006*uWind; p.y += sin(uT*2.3+h.z*20.+position.x*30.)*.02*uWind*ao;
         vU = uv; vA = ao; vW = P+p; vH = h; vK = position.y; vec4 q = photo(P.xz, vec2(30.,0.), vec2(0.,30.)); vP = mix(vec3(1.), q.rgb/max(dot(q.rgb,vec3(.3,.6,.1)),.004), q.a*.6); gl_Position = project(vW); }`;
@@ -99,7 +99,7 @@ export class Flora {
       gl_Position = vec4(2.,2.,2.,1.); vec3 P,h; float k; if (!spot(P,h,k)) return; float a = h.z*6.28, c = cos(a), s = sin(a), pt = texture(uNz,P.xz/23.).a;
       float H = mix(.09,.27,h.y*h.y)*(.6+.9*pt)*k; vec3 p = vec3(position.x, position.y*H, position.z); p.xz += vec2(cos(aB.y),sin(aB.y))*aB.z*H; p.xz = mat2(c,s,-s,c)*p.xz*vec2(mix(.7,1.2,pt));
       float t = aB.x, wv = texture(uNz,P.xz/70.-vec2(uT*.045*uWind,uT*.02)).g; p.xz += normalize(vec2(1.,.4))*(wv-.35)*t*t*H*(.55+.6*uWind); 
-      vec3 g = grassTint(P.xz,P.y); vC = mix(g*.62, g*mix(vec3(1.35,1.42,1.1),vec3(1.9,1.65,1.0),step(.72,fract(aB.y*.37+h.x))*.8), t); vT = t; vN = normalize(vec3(-s*.35,1.,c*.35)+vec3(cos(aB.y),0.,sin(aB.y))*.35); vW = P+p; gl_Position = project(vW); }`,
+      vec3 g = grassTint(P.xz,P.y); vC = mix(g*.85, g*mix(vec3(1.35,1.42,1.1),vec3(1.9,1.65,1.0),step(.72,fract(aB.y*.37+h.x))*.8), t); vT = t; vN = normalize(vec3(-s*.35,1.,c*.35)+vec3(cos(aB.y),0.,sin(aB.y))*.35); vW = P+p; gl_Position = project(vW); }`,
       /* glsl */`varying vec3 vW,vC,vN; varying float vT; void main(){ vec3 V = normalize(vW-uCam); float sh = shadeAt(vW)*cloudShadow(vW)*shadowMap(vW,.7);
         vec3 c = vC*(uSunC*(max(dot(normalize(vN),uSun),0.)*.85+.15)*sh + ambient(vec3(0,1,0))*(.35+.65*vT) + uSunC*sh*pow(max(dot(V,uSun),0.),4.)*.8*vT) * (1.-uWet*.25);
         gl_FragColor = vec4(aerial(c,vW),1.); }`, { surf: true, side: THREE.DoubleSide, uniforms: this.gu });
@@ -126,7 +126,7 @@ export class Flora {
       c = mix(c, grassTint(vW.xz,vW.y)*.8, smoothstep(.6,.95,n.y)*smoothstep(.45,.7,texture(uNz,vO.xz/3.).r)*.7); c = mix(c, vec3(.84,.87,.91), snowAt(vW,vec3(0,1,0))*smoothstep(.25,.6,n.y)); c *= 1.-uWet*.4; float nl = max(dot(n,uSun),0.);
       gl_FragColor = vec4(aerial(c*(uSunC*nl*shadeAt(vW)*cloudShadow(vW)*shadowMap(vW+n*.04,nl)+ambient(n)*.85),vW),1.); }`, { surf: true, uniforms: u, defines }), 1)); this.bsh.add(mesh(ge, material(vs, 'varying vec3 vW,vN,vO; varying float vS; void main(){ gl_FragColor = vec4(1.); }', { surf: true, uniforms: u, defines: { ...defines, SHADOW: '' } }))); }
   }
-  quality(q) { const m = [56, 96, 140][q]; this.fmesh.geometry = inst(this.cards, m); this.fu.uR.value = m * .5 * .62; const n = [100, 185, 260][q]; this.gmesh.geometry = inst(this.gbase, n); this.gu.uR.value = n * .22 * .62; this.gn = n; }
+  quality(q) { const m = [56, 96, 140][q]; this.fmesh.geometry = inst(this.cards, m); this.fu.uR.value = m * .5 * .62; const n = [90, 150, 230][q]; this.gmesh.geometry = inst(this.gbase, n); this.gu.uR.value = n * .22 * .62; this.gn = n; }
   update(cam, fwd, agl) {
     this.uB.value.set(Math.floor(cam.x / 6.5), Math.floor(cam.z / 6.5));
     for (const r of this.rings) r.u.value.set(Math.floor(cam.x / 6.5 / r.k), Math.floor(cam.z / 6.5 / r.k));

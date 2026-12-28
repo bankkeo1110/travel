@@ -196,7 +196,7 @@ void main(){
   // --- meadow
   vec3 gt = grassPlain(p, P.y), det = texture(uCol,vec3(p/2.3,0.)).rgb / vec3(.101,.143,.029);
   vec3 mead = texture(uCol,vec3(p/5.7 + b.xy*.3,1.)).rgb / vec3(.30,.31,.11);
-  vec3 alb = gt * mix(vec3(1.), mix(det, mead, smoothstep(.35,.7,c.g)*.45*(1.-near*.6)), mid_*.8);
+  vec3 alb = gt * mix(vec3(1.), mix(det, mead, smoothstep(.35,.7,c.g)*.45*(1.-near*.6)), mid_*.8*mix(.35,1.,1.-smoothstep(18.,90.,d)));
   alb *= .82 + .36*b.g; alb = mix(alb, vec3(.040,.066,.017)*(.7+.6*f.g), smoothstep(.60,.76,b.a*.5+c.g*.5)*.5);   // dwarf shrubs
   alb = mix(alb, vec3(.21,.16,.085)*(.6+.8*f.g), smoothstep(.80,.95,c.a*.5+f.r*.5)*.5);
   if (m.field > .045 && m.field < .065) { alb = vec3(.50,.425,.31)*(.82+.32*c.g); }            // sand
@@ -236,7 +236,7 @@ void main(){
   can *= 1.-max(tw,rw);
   // --- the photograph, sharpened close by with the texture of whatever grows or lies there
   if (ph.a > .003) {
-    float kn = 1. - smoothstep(25., 420., d); vec3 D = mix(mix(det, mead, smoothstep(.35,.7,c.g)*.45*(1.-near*.6)), rkD, rk); D = clamp(mix(vec3(dot(D,vec3(.3,.6,.1))), D, .35), .25, 2.4);
+    float kn = 1. - smoothstep(25., mix(150., 420., rk), d); vec3 D = mix(mix(det, mead, smoothstep(.35,.7,c.g)*.45*(1.-near*.6)), rkD, rk); D = clamp(mix(vec3(dot(D,vec3(.3,.6,.1))), D, .35), .25, 2.4);
     vec3 q = ph.rgb * mix(vec3(1.), D, kn*.85); q = mix(q, alb, .5*(1.-smoothstep(12.,110.,d)));
     if (uPg.x > 1.) q *= mix(1., (.6+.8*c.g)*(.8+.4*f.g), .8*(1.-smoothstep(1500.,6000.,d)));      // 10 m pixels need some grain
     if (steep > .003) { vec3 w = photo(p, vec2(90.,0.), vec2(0.,90.)).rgb; w = mix(w, vec3(.19,.175,.15), .5*smoothstep(.13,.05,dot(w,vec3(.3,.6,.1))) + .2);
