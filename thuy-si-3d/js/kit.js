@@ -60,7 +60,7 @@ export class Kit {
     const at = (d, off) => { let i = S.findIndex(v => v > d); if (i < 1) i = P.length - 1; const a = P[Math.max(0, i - 3)], b = P[Math.min(P.length - 1, i + 2)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, t = (d - S[i - 1]) / (S[i] - S[i - 1] || 1); return [P[i - 1][0] + (P[i][0] - P[i - 1][0]) * t - dz * off, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t + dx * off, Math.atan2(dz, dx)]; };
     const all = [...P, ...W.meta.bike], off = (x, z) => { let m = 1e9; for (const q of all) m = Math.min(m, Math.hypot(q[0] - x, q[1] - z)); return m; };
     const T = S.at(-1), steep = (x, z, r = 1.5) => Math.hypot(heightAt(x + r, z) - heightAt(x - r, z), heightAt(x, z + r) - heightAt(x, z - r)) / 2 / r;
-    for (const d of [34, 420, 1290, 1900, 2700, T - 12]) { const [x, z, a] = at(d, 1.9); add('signpost', x, heightAt(x, z), z, a); }
+    for (const d of [34, 420, 1290, 1900, 2700, T - 12]) { const [x, z, a] = at(d, -1.9); add('signpost', x, heightAt(x, z), z, a); }
     for (const d of [62, 250, 610, 1010, 1420, 2110, 2900, 3600]) { const [x, z] = at(d, 3.1); if (steep(x, z) < .3) add('bench', x, heightAt(x, z) - .03, z, -35 * rad); }   // facing the Eiger
     for (const [d0, d1, o] of [[70, 390, 6.5], [500, 860, -6], [1080, 1420, 7], [1700, 2050, 6]]) for (let d = d0; d < d1; d += 3) {
       const [x, z] = at(d, o), [u, v] = at(d + 3, o), l = Math.hypot(u - x, v - z), X = (x + u) / 2, Z = (z + v) / 2; if (l > 4.4 || l < 1.8 || steep(X, Z) > .55 || off(X, Z) < 2.2) continue; const h0 = heightAt(x, z), h1 = heightAt(u, v); add('fence', X, (h0 + h1) / 2, Z, Math.atan2(v - z, u - x), l / 3, 1, (h1 - h0) / l); }

@@ -70,7 +70,7 @@ def plants():
     cells.append([tuft(520, .15, .13)]); cells.append([tuft(420, .13, .20, .2)] + grass_heads())
     b, t = heads(17, .10, .22); cells.append([tuft(330, .15, .11), stems(b, t, 0x5f7a38)] + flower(t, np.full(17, .0125), (0xf2c414, 0xe8b010, 0xf7d630), 5, .95, (0xc09018,), .35))
     b, t = heads(11, .10, .25); cells.append([tuft(330, .15, .11), stems(b, t, 0x5f7a38)] + flower(t, np.full(11, .018), (0xf4f2ea, 0xe8e6de), 14, .34, (0xe2a818, 0xc88c10), .34))
-    b, t = heads(12, .09, .085); cells.append([tuft(360, .15, .085), stems(b, t, 0x4f6a30)] + flower(t, np.full(12, .020), (0x2038b8, 0x2a48d0, 0x182c98), 5, .8, (0x101858,), .3, .8))
+    b, t = heads(12, .09, .085); cells.append([tuft(360, .15, .085), stems(b, t, 0x4f6a30)] + flower(t, np.full(12, .020), (0x3a4a9c, 0x4a5cb0, 0x323e88), 5, .8, (0x20285a,), .3, .8))
     b, t = heads(20, .11, .17); o = [tuft(330, .15, .10), stems(b, t, 0x5f7a38)]
     for i in range(20): k = 60; q = g.normal(size=(k, 3)); q /= np.linalg.norm(q, axis=1)[:, None]; q[:, 2] = np.abs(q[:, 2]) - .15; o.append(ribbon(t[i] + q * .006, np.arctan2(q[:, 1], q[:, 0]), q[:, 2] * .008 + .002, np.full(k, .005), np.full(k, .0012), (mixc(k, 0xe0b0c0), mixc(k, 0xc0447c, 0xd86c9c, 0xb03a70)), 2))
     m = 44; C = disc(m, .13); C[:, 2] = .03 + .07 * g.random(m); hd = g.random(m) * TAU
@@ -84,4 +84,6 @@ def plants():
     for i, p in enumerate(cells):
         reset(48); v, f, c = join(p); mesh('p', v, f, c); ortho(0, W / 2 - .004, W, 512, 512, 'side'); ims.append(shoot(f'p{i}', flat('c', 'col', .06, .8)))
     a = np.concatenate([np.concatenate(ims[:4], 1), np.concatenate(ims[4:], 1)]); a = bleed(a); a[..., :3] = srgb(a[..., :3]); cv2.imwrite(OUT + 'plants.webp', (a * 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 84]); cv2.imwrite('/tmp/p.png', ((a[..., :3] * a[..., 3:] + .8 * (1 - a[..., 3:])) * 255).astype(np.uint8)[::2, ::2])
-if __name__ == '__main__': turf(); trail(); plants()
+if __name__ == '__main__':
+    import sys
+    for f in sys.argv[1:] or ('turf', 'trail', 'plants'): globals()[f]()

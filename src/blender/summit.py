@@ -162,7 +162,7 @@ def link():
         for i in range(2): window(k, (i - .5) * (4 if s % 2 == 0 else 2.6), -(3.3 if s % 2 == 0 else 5.25), .9, 1.2, 1.3, Matrix.Rotation(s * math.pi / 2, 4, 'Z'))
     k.done('link')
 def station():                                             # mountain station of the group gondola, cabins arrive from -y
-    k = Kit(); W, D, H = 14.3, 17.6, 6.2; k.box(W, D, 9, 0, 0, -9, CONCRETE, skip='u'); k.box(W + 5, 7, 9, 0, -D / 2 - 3.4, -9.02, CONCRETE, 0xe8e8e4, skip='ub')
+    k = Kit(); W, D, H = 17.6, 14.3, 6.2; k.box(W, D, 9, 0, 0, -9, CONCRETE, skip='u'); k.box(W + 5, 7, 9, 0, -D / 2 - 3.4, -9.02, CONCRETE, 0xe8e8e4, skip='ub')
     for sx in (-1, 1): k.box(.35, D, 1.3, sx * (W / 2 - .18), 0, 0, CONCRETE); k.box(.30, D, H - 3.6, sx * (W / 2 - .2), 0, 3.6, LARCH, 0xd8c4a8); k.box(.06, D, 2.3, sx * (W / 2 - .2), 0, 1.3, GLASS, 0x101820)
     for sx in (-1, 1):
         for i in range(8): k.box(.42, .14, H, sx * (W / 2 - .18), -D / 2 + .1 + (D - .2) * i / 7, 0, SHEET, 0xb0b4b8)
@@ -247,7 +247,7 @@ def cow(name, pose, seed):                                  # Simmental: red pie
         if lie: S((x, y, .82), (x + (.34 if f else .30), y * 1.7, .74), .12, .075); S((x + (.34 if f else .30), y * 1.7, .74), (x + (.02 if f else .55), y * 1.9, .69), .06, .045)
         else: S((x, y, .85), (x + sw * .3, y, .52), .135 if not f else .115, .075); S((x + sw * .3, y, .52), (x + sw, y, .12), .056, .043); S((x + sw, y, .10), (x + sw + .03, y, .05), .058, .062)
     S((-.92, 0, 1.17), (-.98, .02, .75), .035, .022); S((-.98, .02, .70), (-.98, .02, .50), .045, .03)
-    me = remesh(b, .042, 2600); me.update(); k = Kit(); R, W_, P, D = lin(0x9a4a20), lin(0xe9dfcc), lin(0xc99c86), lin(0x2a2420); cols = []
+    me = remesh(b, .042, 2600); me.update(); k = Kit(); R, W_, P, D = lin(0x6e4326), lin(0xd8cbb4), lin(0xc99c86), lin(0x2a2420); cols = []
     for v in me.vertices:
         p = v.co; q = Vector((p.x * 1.5, p.y * .9 + (.3 if p.y > 0 else -.3), p.z * 1.4)) + Vector((seed * 3.7, 0, seed)); t = nn.noise(q * 1.05) + .35 * nn.noise(q * 2.6) + .15 * nn.noise(q * 7); z = p.z - dz; w = 1 / (1 + math.exp(-(t + (.18 if seed % 2 else .0)) * 26)); c = W_ * (1 - w) + R * (.8 + .4 * nn.noise(p * 3 + Vector((9, 0, 0)))) * w
         dh = min((p - Vector((h[0], h[1], h[2] + dz))).length, (p - Vector((m[0], m[1], m[2] + dz))).length); c = c + (W_ - c) * max(0, min(1, (.23 - dh) / .08))
@@ -285,7 +285,7 @@ def glider():                                              # paraglider, heading
     k.bmesh(me, PLAIN, 0, Matrix(), [lin(0xf2f2ee) if v.co.z > .74 else lin(0x20242a) if v.co.y > .14 else lin(0x1d4f8a) if v.co.z > .32 else lin(0x30343a) for v in me.vertices]); k.done('glider', .5)
 if __name__ == '__main__':
     reset(); only = sys.argv[1:]
-    J = dict(berghaus=berghaus, chalet=lambda: chalet('chalet', 21.4, 24.4, 3, 0x2f5a3a), farm=lambda: chalet('farm', 13, 17, 2, 0x8c2a20), link=link, station=station, tower=tower, solar=solar, hut=hut, signpost=signpost, fence=fence, bench=bench, cow0=lambda: cow('cow0', 'graze', 1), cow1=lambda: cow('cow1', 'stand', 2), cow2=lambda: cow('cow2', 'lie', 4), cow3=lambda: cow('cow3', 'graze', 7), cabin=cabin, pylon=pylon, glider=glider)
+    J = dict(berghaus=berghaus, chalet=lambda: chalet('chalet', 24.4, 21.4, 3, 0x2f5a3a), farm=lambda: chalet('farm', 13, 17, 2, 0x8c2a20), link=link, station=station, tower=tower, solar=solar, hut=hut, signpost=signpost, fence=fence, bench=bench, cow0=lambda: cow('cow0', 'graze', 1), cow1=lambda: cow('cow1', 'stand', 2), cow2=lambda: cow('cow2', 'lie', 4), cow3=lambda: cow('cow3', 'graze', 7), cabin=cabin, pylon=pylon, glider=glider)
     for n, f in J.items():
         if not only or n in only: f()
     head, blob, off = {}, [], 0
