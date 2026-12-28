@@ -32,7 +32,7 @@ bool place(vec2 cell, out vec3 P, out float S, out vec3 h){
 }
 vec3 leafLight(vec3 alb, vec3 n, vec3 P, float ao, float sm){
   vec3 V = normalize(P-uCam); float nl = clamp(dot(n,uSun)*.72+.28,0.,1.), sh = shadeAt(P)*cloudShadow(P)*sm;
-  return alb*(uSunC*nl*sh*mix(.45,1.,ao) + ambient(n)*ao + uSunC*sh*pow(max(dot(V,uSun),0.),5.)*.55*ao);
+  return alb*(uSunC*nl*sh*mix(.45,1.,ao) + ambient(n)*(ao*.75+.25) + uSunC*sh*pow(max(dot(V,uSun),0.),5.)*.55*ao);
 }`;
 const TINT = `vec3 tint(vec3 h, float k){ return mix(vec3(.50,.68,.62), vec3(.80,.84,.62), h.y*.6+h.z*.4) * mix(.72,1.12,k); }`;
 const cells = n => { const a = new Float32Array(n * n * 2); for (let i = 0; i < n * n; i++) { a[i * 2] = i % n - (n >> 1); a[i * 2 + 1] = (i / n | 0) - (n >> 1); } return new THREE.InstancedBufferAttribute(a, 2); };
@@ -89,8 +89,9 @@ export class Flora {
       const o = b * 7; ix.push(o, o + 1, o + 3, o, o + 3, o + 2, o + 2, o + 3, o + 5, o + 2, o + 5, o + 4, o + 4, o + 5, o + 6); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', f32(p, 3)); g.setAttribute('aB', f32(q, 3)); g.setIndex(ix);
     const common = sp => /* glsl */`attribute vec2 aC; uniform vec2 uB; uniform float uR;
-      bool spot(out vec3 P, out vec3 h, out float k){ vec2 cell = uB+aC; h = hash3(cell+5.7); vec2 p = (cell+h.xy)*${sp}; P = vec3(p.x,0.,p.y); k = 0.; float d = distance(p,uCam.xz); if (d > uR || unseen(p, 3.) || inside(uW0,p,60.) < 1.) return false;
-        vec2 u = (p-uW0.xy)/uW0.z; vec4 m = textureLod(uMa,vec3(u,0.),0.); float tr = textureLod(uP0,u,0.).r*12.75; vec2 sl = textureLod(uN0,u,0.).rg;
+      float under = 1.; bool spot(out vec3 P, out vec3 h, out float k){ vec2 cell = uB+aC; h = hash3(cell+5.7); vec2 p = (cell+h.xy)*${sp}; P = vec3(p.x,0.,p.y); k = 0.; float d = distance(p,uCam.xz); if (d > uR || unseen(p, 3.) || inside(uW0,p,60.) < 1.) return false;
+        vec2 u = (p-uW0.xy)/uW0.z; vec4 m = textureLod(uMa,vec3(u,0.),0.); float tr = textureLod(uP0,u,0.).r*12.75; vec2 sl = textureLod(uN0,u,0.).rg; under = 1.-.6*smoothstep(.2,.7,m.r);   // light under the canopy
+       
         if (m.b > .2 || m.a*25.5 < 3.4) return false; vec4 bt = textureLod(uMb,vec3(u,0.),0.); if (bt.r > .10 || bt.a > .3 || bt.b > .045 && bt.b < .065) return false;
         k = (1.-smoothstep(uR*.55,uR,d))*smoothstep(.75,1.7,tr+(h.z-.5)*.7)*(1.-.75*smoothstep(.45,.8,m.g))*(1.-.65*smoothstep(.4,.8,m.r))*(1.-smoothstep(.75,1.3,length(sl)));
         P.y = groundNear(p); k *= 1.-snowAt(P,vec3(0.,1.,0.)); return k > .04; }`;
@@ -99,7 +100,7 @@ export class Flora {
       gl_Position = vec4(2.,2.,2.,1.); vec3 P,h; float k; if (!spot(P,h,k)) return; float a = h.z*6.28, c = cos(a), s = sin(a), pt = texture(uNz,P.xz/23.).a;
       float H = mix(.09,.27,h.y*h.y)*(.6+.9*pt)*k; vec3 p = vec3(position.x, position.y*H, position.z); p.xz += vec2(cos(aB.y),sin(aB.y))*aB.z*H; p.xz = mat2(c,s,-s,c)*p.xz*vec2(mix(.7,1.2,pt));
       float t = aB.x, wv = texture(uNz,P.xz/70.-vec2(uT*.045*uWind,uT*.02)).g; p.xz += normalize(vec2(1.,.4))*(wv-.35)*t*t*H*(.55+.6*uWind); 
-      vec3 g = grassTint(P.xz,P.y); vC = mix(g*.85, g*mix(vec3(1.35,1.42,1.1),vec3(1.9,1.65,1.0),step(.72,fract(aB.y*.37+h.x))*.8), t); vT = t; vN = normalize(vec3(-s*.35,1.,c*.35)+vec3(cos(aB.y),0.,sin(aB.y))*.35); vW = P+p; gl_Position = project(vW); }`,
+      vec3 g = grassTint(P.xz,P.y)*under; vC = mix(g*.85, g*mix(vec3(1.35,1.42,1.1),vec3(1.9,1.65,1.0),step(.72,fract(aB.y*.37+h.x))*.8), t); vT = t; vN = normalize(vec3(-s*.35,1.,c*.35)+vec3(cos(aB.y),0.,sin(aB.y))*.35); vW = P+p; gl_Position = project(vW); }`,
       /* glsl */`varying vec3 vW,vC,vN; varying float vT; void main(){ vec3 V = normalize(vW-uCam); float sh = shadeAt(vW)*cloudShadow(vW)*shadowMap(vW,.7);
         vec3 c = vC*(uSunC*(max(dot(normalize(vN),uSun),0.)*.85+.15)*sh + ambient(vec3(0,1,0))*(.35+.65*vT) + uSunC*sh*pow(max(dot(V,uSun),0.),4.)*.8*vT) * (1.-uWet*.25);
         gl_FragColor = vec4(aerial(c,vW),1.); }`, { surf: true, side: THREE.DoubleSide, uniforms: this.gu });
@@ -110,11 +111,11 @@ export class Flora {
     const cg = this.cards = new THREE.BufferGeometry(); cg.setAttribute('position', f32(cp, 3)); cg.setAttribute('uv', f32(cu, 2)); cg.setIndex(ci);
     this.fmesh = mesh(inst(cg, 90), material(common('.5') + /* glsl */`varying vec3 vW,vC; varying vec2 vU; varying float vT; flat varying float vG; void main(){
       gl_Position = vec4(2.,2.,2.,1.); vec3 P,h; float k; if (!spot(P,h,k)) return; vec2 cell = uB+aC; float a = texture(uNz,P.xz/27.+.4).r, b = texture(uNz,P.xz/19.+.7).b, r = hash(cell+3.3), hb = texture(uNz,P.xz/9.).g;
-      float id = r < .60 ? (hb > .52 ? 1. : 0.) : r < .72 ? 6. : a > .56 ? (r < .86 ? 2. : 5.) : b > .54 ? (r < .88 ? 3. : 2.) : r < .80 ? 5. : r < .85 ? 4. : 0.; if (id < 1.5 && hash(cell+8.1) > .35+.9*hb) return;
+      float id = r < .60 ? (hb > .52 ? 1. : 0.) : r < .72 ? 6. : a > .56 ? (r < .86 ? 2. : 5.) : b > .54 ? (r < .88 ? 3. : 2.) : r < .80 ? 5. : r < .85 ? 4. : 0.; if (uLeafy > .5 && id > 2.5 && id < 5.5) id = 1.; if (id < 1.5 && hash(cell+8.1) > .35+.9*hb) return;
       float S = mix(.26,.52,h.x)*(.55+.45*k)*(id < .5 ? .85 : 1.), t = h.z*6.28, c = cos(t), s = sin(t); vec3 p = position*S; p.xz = mat2(c,s,-s,c)*p.xz; float wv = texture(uNz,P.xz/70.-vec2(uT*.045*uWind,uT*.02)).g; p.xz += normalize(vec2(1.,.4))*((wv-.35)*.35+sin(uT*2.1+h.x*19.)*.03)*position.y*position.y*S*(.5+.6*uWind);
-      vU = vec2((mod(id,4.)+uv.x*.98+.01)/4., (floor(id/4.)+1.-uv.y*.985)/2.); vT = uv.y; vG = id; vec3 g = grassTint(P.xz,P.y); vC = g; vW = P+p-vec3(0.,.015,0.); gl_Position = project(vW); }`,
+      vU = vec2((mod(id,4.)+uv.x*.98+.01)/4., (floor(id/4.)+1.-uv.y*.985)/2.); vT = uv.y; vG = under; vec3 g = grassTint(P.xz,P.y); vC = g; vW = P+p-vec3(0.,.015,0.); gl_Position = project(vW); }`,
       /* glsl */`uniform sampler2D uHb; varying vec3 vW,vC; varying vec2 vU; varying float vT; flat varying float vG; void main(){ vec4 q = texture(uHb,vU); q.a *= smoothstep(-.02,.30,vT+(hash(floor(vU*vec2(260.,40.)))-.5)*.22); float a = (q.a-.38)/max(fwidth(q.a),.02)+.5; if (a < .4) discard; vec3 c = pow(q.rgb,vec3(2.2)), V = normalize(vW-uCam); float l = dot(c,vec3(.3,.6,.1)), grn = smoothstep(.02,.10,(c.g-max(c.r*.92,c.b))/max(l,.01)); c = mix(mix(c, vec3(l), .18), l*vC/max(dot(vC,vec3(.3,.6,.1)),.004)*.72, grn*.8); c = mix(vC*1.3, c, smoothstep(.0,.42,vT)*.85+.15*step(.42,vT));
-        float sh = shadeAt(vW)*cloudShadow(vW)*shadowMap(vW,.7); c *= mix(.86,1.1,smoothstep(0.,.35,vT)); gl_FragColor = vec4(aerial(c*(uSunC*sh*(.30+.55*max(uSun.y,0.)) + ambient(vec3(0.,1.,0.))*.9 + uSunC*sh*pow(max(dot(V,uSun),0.),4.)*.7*vT)*(1.-uWet*.25),vW),clamp(a,0.,1.)); }`, { surf: true, side: THREE.DoubleSide, alphaToCoverage: true, uniforms: this.fu }), 1); scene.add(this.fmesh);
+        float sh = shadeAt(vW)*cloudShadow(vW)*shadowMap(vW,.7); c *= mix(.86,1.1,smoothstep(0.,.35,vT)); gl_FragColor = vec4(aerial(c*(uSunC*sh*(.30+.55*max(uSun.y,0.)) + ambient(vec3(0.,1.,0.))*.9 + uSunC*sh*pow(max(dot(V,uSun),0.),4.)*.7*vT)*vG*(1.-uWet*.25),vW),clamp(a,0.,1.)); }`, { surf: true, side: THREE.DoubleSide, alphaToCoverage: true, uniforms: this.fu }), 1); scene.add(this.fmesh);
   }
   // limestone boulders lying about the alp
   boulders(scene, shadowScene) {
